@@ -14,6 +14,7 @@ import { useUrlSync } from './useUrlSync';
 import { Journey, journeyLabel } from './Journey';
 import { Tour } from './Tour';
 import { QuizButton } from '@/ui/Quiz';
+import { HudTelemetry } from './HudTelemetry';
 import { scaleMarkers } from '@/content/markers';
 import { fmtAuto } from '@/lib/format';
 import type { OverlayKey } from '@/store/earth';
@@ -238,12 +239,15 @@ export default function ExplorePage() {
         </p>
 
         <button
-          className={`glass absolute top-2 z-10 flex min-h-9 items-center gap-2 !rounded-full px-3 text-xs font-bold ${mobile ? "right-2" : "left-1/2 -translate-x-1/2"}`}
+          className={`glass absolute top-2.5 z-10 flex min-h-[34px] items-center gap-2 !rounded-full px-3.5 text-xs font-bold border border-white/10 shadow-lg ${mobile ? "right-2" : "left-1/2 -translate-x-1/2"}`}
           onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
           title={scaleMode === 'true' ? B.trueHint : B.exaggeratedHint}
         >
-          <span aria-hidden className={`h-2 w-2 rounded-full ${scaleMode === 'true' ? 'bg-ok' : 'bg-warn'}`} />
-          {scaleMode === 'true' ? B.true : B.exaggerated}
+          <span
+            aria-hidden
+            className={`h-2 w-2 rounded-full shadow-[0_0_8px] ${scaleMode === 'true' ? 'bg-emerald-400 shadow-emerald-400' : 'bg-amber-400 shadow-amber-400'}`}
+          />
+          <span className="font-mono text-[11px] tracking-wide">{scaleMode === 'true' ? B.true : B.exaggerated}</span>
         </button>
 
         {mobile ? (
@@ -260,6 +264,7 @@ export default function ExplorePage() {
             <Journey onClose={() => setDepthKm(null)} />
           </aside>
         )}
+        {!mobile && !journeyOn && <HudTelemetry className="absolute left-[16rem] top-3" />}
         <button
           className={`btn btn-sm glass absolute z-10 ${mobile ? 'right-2 top-14' : 'top-2'} `}
           style={mobile ? undefined : { right: selected ? 404 : 12 }}
