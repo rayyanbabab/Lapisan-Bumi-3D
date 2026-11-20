@@ -17,6 +17,10 @@ import { QuizButton } from '@/ui/Quiz';
 import { scaleMarkers } from '@/content/markers';
 import { fmtAuto } from '@/lib/format';
 import type { OverlayKey } from '@/store/earth';
+import { BoreholeModal } from './BoreholeModal';
+import { EarthquakeCard } from './EarthquakeCard';
+import { PresentationControls } from './PresentationControls';
+import { exportScientificDiagram } from '@/lib/exportDiagram';
 
 const EarthScene = lazy(() => import('@/scene/earth/EarthScene'));
 
@@ -110,7 +114,18 @@ function JourneyLabel() {
   );
 }
 
-const OVERLAY_KEYS: OverlayKey[] = ['atmosphere', 'discontinuities', 'markers', 'karman', 'ozone', 'plates', 'magnetosphere'];
+const OVERLAY_KEYS: OverlayKey[] = [
+  'atmosphere',
+  'discontinuities',
+  'markers',
+  'karman',
+  'ozone',
+  'plates',
+  'ringOfFire',
+  'earthquakes',
+  'magnetosphere',
+  'aurora',
+];
 
 function OverlayMenu({ onClose }: { onClose: () => void }) {
   const overlays = useEarth((s) => s.overlays);
@@ -118,32 +133,50 @@ function OverlayMenu({ onClose }: { onClose: () => void }) {
   const view = useEarth((s) => s.view);
   const setView = useEarth((s) => s.setView);
   const O = ui.explore.overlays;
+
   return (
-    <div className="glass absolute right-3 top-14 z-30 grid w-72 gap-1 p-2" role="group" aria-label={O.title}>
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-sm font-extrabold">{O.title}</h2>
-        <button className="btn btn-sm" onClick={onClose} aria-label={ui.common.close}>
+    <div className="card absolute right-3 top-14 z-30 grid w-80 gap-1 p-2.5 shadow-2xl border border-line bg-panel" role="group" aria-label={O.title}>
+      <div className="flex items-center justify-between px-1 mb-1 border-b border-line pb-1.5">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-muted">{O.title}</h2>
+        <button className="btn btn-sm !w-6 !p-0" onClick={onClose} aria-label={ui.common.close}>
           ✕
         </button>
       </div>
-      {OVERLAY_KEYS.map((k) => (
-        <button
-          key={k}
-          role="switch"
-          aria-checked={overlays[k]}
-          className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold hover:bg-panel2"
-          onClick={() => {
-            toggle(k);
-            if (!overlays[k] && view === 'closed' && k !== 'plates' && k !== 'magnetosphere') setView('wedge');
-          }}
-        >
-          <span aria-hidden className={`grid h-5 w-9 shrink-0 items-center rounded-full px-0.5 transition-colors ${overlays[k] ? 'bg-accent' : 'bg-line'}`}>
-            <span className={`h-4 w-4 rounded-full bg-white transition-transform ${overlays[k] ? 'translate-x-4' : ''}`} />
-          </span>
-          {O[k]}
-        </button>
-      ))}
-      <p className="px-1 text-[11px] leading-tight text-muted">
+      <div className="max-h-72 overflow-y-auto space-y-0.5 scroll-thin pr-1">
+        {OVERLAY_KEYS.map((k) => (
+          <button
+            key={k}
+            role="switch"
+            aria-checked={overlays[k]}
+            className="flex min-h-9 w-full items-center gap-2 rounded px-2 text-left text-xs font-medium hover:bg-panel-2 transition-colors"
+            onClick={() => {
+              toggle(k);
+              if (
+                !overlays[k] &&
+                view === 'closed' &&
+                !['plates', 'ringOfFire', 'earthquakes', 'magnetosphere', 'aurora'].includes(k)
+              ) {
+                setView('wedge');
+              }
+            }}
+          >
+            <span
+              aria-hidden
+              className={`grid h-4 w-7 shrink-0 items-center rounded-full px-0.5 transition-colors ${
+                overlays[k] ? 'bg-accent' : 'bg-line'
+              }`}
+            >
+              <span
+                className={`h-3 w-3 rounded-full bg-white transition-transform ${
+                  overlays[k] ? 'translate-x-3' : ''
+                }`}
+              />
+            </span>
+            <span className="truncate">{O[k]}</span>
+          </button>
+        ))}
+      </div>
+      <p className="px-1 text-[10px] leading-tight text-muted border-t border-line pt-1.5 mt-1">
         {O.needsCut} {overlays.plates && O.platesCredit}
       </p>
     </div>
@@ -156,12 +189,12 @@ function HoverTip() {
   return (
     <div
       ref={(el) => void (overlayEls.tooltip = el)}
-      className="pointer-events-none absolute left-0 top-0 z-20 rounded-lg border border-white/20 bg-black/80 px-2.5 py-1.5 text-xs text-white shadow-lg"
+      className="pointer-events-none absolute left-0 top-0 z-20 rounded-md border border-line bg-panel/95 px-2.5 py-1.5 text-xs text-ink shadow-lg"
       style={{ opacity: layer ? 1 : 0, transition: 'opacity .15s' }}
       aria-hidden
     >
-      <div className="text-sm font-bold">{layer?.name}</div>
-      <div className="opacity-75">{ui.explore.hoverHint}</div>
+      <div className="text-xs font-bold">{layer?.name}</div>
+      <div className="opacity-75 text-[11px]">{ui.explore.hoverHint}</div>
     </div>
   );
 }
@@ -172,23 +205,33 @@ export default function ExplorePage() {
   const webgl = useMemo(hasWebGL, []);
   const selectedId = useEarth((s) => s.selectedId);
   const scaleMode = useEarth((s) => s.scaleMode);
+  const view = useEarth((s) => s.view);
   const setScaleMode = useEarth((s) => s.setScaleMode);
   const select = useEarth((s) => s.select);
   const selected = selectedId ? (layerById.get(selectedId) ?? null) : null;
   const [listOpen, setListOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+
   const depthKm = useEarth((s) => s.depthKm);
   const setDepthKm = useEarth((s) => s.setDepthKm);
   const tourStep = useEarth((s) => s.tourStep);
   const setTourStep = useEarth((s) => s.setTourStep);
+  const presentationMode = useEarth((s) => s.presentationMode);
+  const setPresentationMode = useEarth((s) => s.setPresentationMode);
+  const boreholeModalOpen = useEarth((s) => s.boreholeModalOpen);
+  const setBoreholeModalOpen = useEarth((s) => s.setBoreholeModalOpen);
+
   const touring = tourStep !== null;
   const journeyOn = depthKm !== null && !touring;
+
   const toggleJourney = useCallback(() => {
     const s = useEarth.getState();
     if (s.depthKm !== null) return setDepthKm(null);
     if (s.view === 'closed' || s.view === 'explode') s.setView('wedge');
     setDepthKm(0);
   }, [setDepthKm]);
+
   const [help, setHelp] = useState(() => {
     try {
       return !localStorage.getItem('bl-onboarded');
@@ -196,6 +239,7 @@ export default function ExplorePage() {
       return false;
     }
   });
+
   const closeHelp = useCallback(() => {
     setHelp(false);
     try {
@@ -204,16 +248,65 @@ export default function ExplorePage() {
       /* ignore */
     }
   }, []);
+
   useEscape(
     useCallback(() => {
-      if (listOpen) setListOpen(false);
+      if (presentationMode) setPresentationMode(false);
+      else if (boreholeModalOpen) setBoreholeModalOpen(false);
+      else if (listOpen) setListOpen(false);
       else select(null);
-    }, [listOpen, select]),
+    }, [presentationMode, setPresentationMode, boreholeModalOpen, setBoreholeModalOpen, listOpen, select]),
     !help,
   );
+
+  // Keyboard shortcut 'P' for Presentation Mode
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        const next = !useEarth.getState().presentationMode;
+        setPresentationMode(next);
+        if (next && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => undefined);
+        } else if (!next && document.fullscreenElement) {
+          document.exitFullscreen().catch(() => undefined);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setPresentationMode]);
+
   useEffect(() => {
     if (mobile && selectedId) setListOpen(false);
   }, [mobile, selectedId]);
+
+  const handleExportDiagram = useCallback(async () => {
+    setExportNotice('Menyiapkan gambar resolusi tinggi...');
+    try {
+      const ok = await exportScientificDiagram({
+        layer: selected,
+        scaleMode,
+        viewMode: view,
+      });
+      if (ok) {
+        setExportNotice('Diagram berhasil diekspor sebagai PNG!');
+      } else {
+        setExportNotice('Gagal mengekspor diagram.');
+      }
+    } catch {
+      setExportNotice('Gagal mengekspor diagram.');
+    }
+    setTimeout(() => setExportNotice(null), 3000);
+  }, [selected, scaleMode, view]);
+
+  const handlePresent = useCallback(() => {
+    setPresentationMode(true);
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => undefined);
+    }
+  }, [setPresentationMode]);
 
   const B = ui.explore.scaleBadge;
   const sheetOpen = mobile && !touring && (!!selected || journeyOn);
@@ -227,7 +320,7 @@ export default function ExplorePage() {
           </Suspense>
         ) : (
           <div className="flex h-full flex-col items-center gap-2 p-3">
-            <p className="glass max-w-xl p-3 text-sm">{ui.explore.noWebgl}</p>
+            <p className="card max-w-xl p-3 text-sm">{ui.explore.noWebgl}</p>
             <CrossSection2D className="min-h-0 w-full flex-1" />
           </div>
         )}
@@ -237,55 +330,98 @@ export default function ExplorePage() {
           {selected ? `${selected.name}. ${selected.summary}` : ui.explore.sceneLabel}
         </p>
 
-        <button
-          className={`card absolute top-2.5 z-10 flex min-h-[32px] items-center gap-2 px-3 text-xs font-medium ${mobile ? "right-2" : "left-1/2 -translate-x-1/2"}`}
-          onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
-          title={scaleMode === 'true' ? B.trueHint : B.exaggeratedHint}
-        >
-          <span
-            aria-hidden
-            className={`h-2 w-2 rounded-full ${scaleMode === 'true' ? 'bg-ok' : 'bg-warn'}`}
-          />
-          <span>{scaleMode === 'true' ? B.true : B.exaggerated}</span>
-        </button>
-
-        {mobile ? (
-          <button className="btn btn-sm absolute left-2 top-2 z-10" onClick={() => setListOpen(true)} aria-expanded={listOpen}>
-            <span aria-hidden>☰</span> {ui.explore.actions.layers}
-          </button>
-        ) : (
-          <aside className="card absolute bottom-24 left-3 top-3 z-10 flex w-64 flex-col overflow-hidden">
-            <LayerList />
-          </aside>
+        {/* Floating toast notice */}
+        {exportNotice && (
+          <div className="absolute top-14 left-1/2 -translate-x-1/2 z-40 rounded-md border border-line bg-panel/95 px-3 py-1.5 text-xs font-semibold text-accent shadow-xl backdrop-blur">
+            {exportNotice}
+          </div>
         )}
-        {!mobile && journeyOn && (
-          <aside aria-label={ui.explore.journey.title} className="card absolute bottom-24 left-[17rem] top-3 z-10 flex w-[21rem] flex-col overflow-hidden">
-            <Journey onClose={() => setDepthKm(null)} />
-          </aside>
-        )}
-        <button
-          className={`btn btn-sm glass absolute z-10 ${mobile ? 'right-2 top-14' : 'top-2'} `}
-          style={mobile ? undefined : { right: selected ? 404 : 12 }}
-          aria-expanded={overlayOpen}
-          onClick={() => setOverlayOpen((v) => !v)}
-        >
-          <span aria-hidden>☷</span> {ui.explore.actions.overlays}
-        </button>
-        {overlayOpen && <OverlayMenu onClose={() => setOverlayOpen(false)} />}
-        <div className={`absolute z-10 ${mobile ? 'left-2 top-14' : 'top-2'}`} style={mobile ? undefined : { right: selected ? 560 : 168 }}>
-          <QuizButton module="earth" className="btn btn-sm glass" />
-        </div>
 
-        <div className="absolute inset-x-0 bottom-2 z-10 flex flex-col items-center gap-2 px-2">
-          <Tour showDetails={mobile ? () => setTourStep(null) : undefined} />
-          <ActionBar onHelp={() => setHelp(true)} onTour={() => setTourStep(touring ? null : 0)} onJourney={toggleJourney} journeyOn={journeyOn} compact={sheetOpen || touring} />
-        </div>
+        {!presentationMode && (
+          <>
+            <button
+              className={`card absolute top-2.5 z-10 flex min-h-[32px] items-center gap-2 px-3 text-xs font-medium ${
+                mobile ? 'right-2' : 'left-1/2 -translate-x-1/2'
+              }`}
+              onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
+              title={scaleMode === 'true' ? B.trueHint : B.exaggeratedHint}
+            >
+              <span
+                aria-hidden
+                className={`h-2 w-2 rounded-full ${scaleMode === 'true' ? 'bg-ok' : 'bg-warn'}`}
+              />
+              <span>{scaleMode === 'true' ? B.true : B.exaggerated}</span>
+            </button>
+
+            {mobile ? (
+              <button
+                className="btn btn-sm absolute left-2 top-2 z-10"
+                onClick={() => setListOpen(true)}
+                aria-expanded={listOpen}
+              >
+                <span aria-hidden>☰</span> {ui.explore.actions.layers}
+              </button>
+            ) : (
+              <aside className="card absolute bottom-24 left-3 top-3 z-10 flex w-64 flex-col overflow-hidden">
+                <LayerList />
+              </aside>
+            )}
+
+            {!mobile && journeyOn && (
+              <aside
+                aria-label={ui.explore.journey.title}
+                className="card absolute bottom-24 left-[17rem] top-3 z-10 flex w-[21rem] flex-col overflow-hidden"
+              >
+                <Journey onClose={() => setDepthKm(null)} />
+              </aside>
+            )}
+
+            <button
+              className={`btn btn-sm absolute z-10 ${mobile ? 'right-2 top-14' : 'top-2'}`}
+              style={mobile ? undefined : { right: selected ? 404 : 12 }}
+              aria-expanded={overlayOpen}
+              onClick={() => setOverlayOpen((v) => !v)}
+            >
+              <span aria-hidden>☷</span> {ui.explore.actions.overlays}
+            </button>
+
+            {overlayOpen && <OverlayMenu onClose={() => setOverlayOpen(false)} />}
+
+            <div
+              className={`absolute z-10 ${mobile ? 'left-2 top-14' : 'top-2'}`}
+              style={mobile ? undefined : { right: selected ? 560 : 168 }}
+            >
+              <QuizButton module="earth" className="btn btn-sm" />
+            </div>
+
+            <div className="absolute inset-x-0 bottom-2 z-10 flex flex-col items-center gap-2 px-2">
+              <Tour showDetails={mobile ? () => setTourStep(null) : undefined} />
+              <ActionBar
+                onHelp={() => setHelp(true)}
+                onTour={() => setTourStep(touring ? null : 0)}
+                onJourney={toggleJourney}
+                onBorehole={() => setBoreholeModalOpen(true)}
+                onExport={handleExportDiagram}
+                onPresent={handlePresent}
+                journeyOn={journeyOn}
+                compact={sheetOpen || touring}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {mobile && listOpen && (
-        <div className="absolute inset-0 z-40 bg-black/50" onClick={() => setListOpen(false)}>
-          <aside className="glass absolute bottom-2 left-2 top-2 flex w-72 max-w-[85vw] flex-col" onClick={(e) => e.stopPropagation()}>
-            <button className="btn btn-sm absolute right-2 top-2" onClick={() => setListOpen(false)} aria-label={ui.common.close}>
+        <div className="absolute inset-0 z-40 bg-black/60" onClick={() => setListOpen(false)}>
+          <aside
+            className="card absolute bottom-2 left-2 top-2 flex w-72 max-w-[85vw] flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="btn btn-sm absolute right-2 top-2"
+              onClick={() => setListOpen(false)}
+              aria-label={ui.common.close}
+            >
               ✕
             </button>
             <LayerList />
@@ -293,22 +429,36 @@ export default function ExplorePage() {
         </div>
       )}
 
-      {mobile && journeyOn && !selected && !touring && (
+      {mobile && journeyOn && !selected && !touring && !presentationMode && (
         <Sheet label={ui.explore.journey.title}>
           <Journey compact onClose={() => setDepthKm(null)} />
         </Sheet>
       )}
+
       {selected &&
+        !presentationMode &&
         !(mobile && touring) &&
         (mobile ? (
           <Sheet label={selected.name}>
             <InfoPanel layer={selected} />
           </Sheet>
         ) : (
-          <aside aria-label={selected.name} className="glass absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col">
+          <aside
+            aria-label={selected.name}
+            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col shadow-2xl"
+          >
             <InfoPanel layer={selected} />
           </aside>
         ))}
+
+      {/* Presentation Controller HUD */}
+      <PresentationControls />
+
+      {/* Selected 3D Earthquake Card */}
+      <EarthquakeCard />
+
+      {/* Kola Superdeep Borehole Comparison Modal */}
+      {boreholeModalOpen && <BoreholeModal onClose={() => setBoreholeModalOpen(false)} />}
 
       {help && <Onboarding onClose={closeHelp} />}
     </div>

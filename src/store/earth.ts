@@ -2,8 +2,20 @@ import { create } from 'zustand';
 import type { ScaleMode } from '@/lib/profile/scale';
 import type { GroupingMode, ViewMode } from '@/lib/profile/shells';
 import { layerById, layerList } from '@/content/layers';
+import type { Earthquake } from '@/content/earthquakes';
+import type { PlateInfo } from '@/content/plates';
 
-export type OverlayKey = 'atmosphere' | 'plates' | 'magnetosphere' | 'ozone' | 'karman' | 'discontinuities' | 'markers';
+export type OverlayKey =
+  | 'atmosphere'
+  | 'plates'
+  | 'ringOfFire'
+  | 'earthquakes'
+  | 'magnetosphere'
+  | 'aurora'
+  | 'ozone'
+  | 'karman'
+  | 'discontinuities'
+  | 'markers';
 
 export type EarthState = {
   selectedId: string | null;
@@ -20,6 +32,13 @@ export type EarthState = {
   cameraNonce: number;
   autoRotate: boolean;
   tourStep: number | null;
+  presentationMode: boolean;
+  boreholeModalOpen: boolean;
+  selectedEarthquake: Earthquake | null;
+  selectedPlate: PlateInfo | null;
+  earthquakesList: Earthquake[];
+  earthquakesLive: boolean;
+
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
   setScaleMode: (m: ScaleMode) => void;
@@ -33,6 +52,11 @@ export type EarthState = {
   stopAutoRotate: () => void;
   setTourStep: (i: number | null) => void;
   step: (dir: 1 | -1) => void;
+  setPresentationMode: (val: boolean) => void;
+  setBoreholeModalOpen: (val: boolean) => void;
+  setSelectedEarthquake: (eq: Earthquake | null) => void;
+  setSelectedPlate: (p: PlateInfo | null) => void;
+  setEarthquakesList: (list: Earthquake[], live?: boolean) => void;
 };
 
 /** Map a layer id to its counterpart when the grouping mode changes. */
@@ -63,7 +87,10 @@ export const useEarth = create<EarthState>((set, get) => ({
   overlays: {
     atmosphere: true,
     plates: false,
+    ringOfFire: false,
+    earthquakes: false,
     magnetosphere: false,
+    aurora: false,
     ozone: false,
     karman: false,
     discontinuities: true,
@@ -73,17 +100,23 @@ export const useEarth = create<EarthState>((set, get) => ({
   cameraNonce: 0,
   autoRotate: true,
   tourStep: null,
+  presentationMode: false,
+  boreholeModalOpen: false,
+  selectedEarthquake: null,
+  selectedPlate: null,
+  earthquakesList: [],
+  earthquakesLive: false,
+
   select: (id) => {
     const s = get();
     if (id === s.selectedId) return;
     const patch: Partial<EarthState> = { selectedId: id, autoRotate: false };
     if (id) {
       const layer = layerById.get(id);
-      // a closed globe hides everything but the surface: open it so the selection is visible
       if (layer && s.view === 'closed' && layer.id !== 'continental-crust' && layer.realm !== 'functional')
         patch.view = 'wedge';
       if (layer && s.hidden[id]) patch.hidden = { ...s.hidden, [id]: false };
-      if (layer?.id === 'magnetosphere') patch.overlays = { ...s.overlays, magnetosphere: true };
+      if (layer?.id === 'magnetosphere') patch.overlays = { ...s.overlays, magnetosphere: true, aurora: true };
       if (layer?.id === 'ozone-layer') patch.overlays = { ...s.overlays, ozone: true };
       if (layer?.realm === 'atmosphere') patch.overlays = { ...s.overlays, atmosphere: true };
     }
@@ -107,6 +140,10 @@ export const useEarth = create<EarthState>((set, get) => ({
       hidden: {},
       autoRotate: true,
       tourStep: null,
+      presentationMode: false,
+      boreholeModalOpen: false,
+      selectedEarthquake: null,
+      selectedPlate: null,
     })),
   stopAutoRotate: () => get().autoRotate && set({ autoRotate: false }),
   setTourStep: (tourStep) => set({ tourStep }),
@@ -117,4 +154,9 @@ export const useEarth = create<EarthState>((set, get) => ({
     const next = list[i < 0 ? 0 : Math.min(list.length - 1, Math.max(0, i + dir))];
     if (next) s.select(next.id);
   },
+  setPresentationMode: (presentationMode) => set({ presentationMode }),
+  setBoreholeModalOpen: (boreholeModalOpen) => set({ boreholeModalOpen }),
+  setSelectedEarthquake: (selectedEarthquake) => set({ selectedEarthquake }),
+  setSelectedPlate: (selectedPlate) => set({ selectedPlate }),
+  setEarthquakesList: (earthquakesList, earthquakesLive = false) => set({ earthquakesList, earthquakesLive }),
 }));

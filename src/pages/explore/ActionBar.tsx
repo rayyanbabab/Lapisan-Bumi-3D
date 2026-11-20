@@ -5,7 +5,16 @@ import { SliderField } from '@/ui/SliderField';
 const A = ui.explore.actions;
 const G = ui.explore.grouping;
 
-type Props = { onHelp: () => void; onTour: () => void; onJourney: () => void; journeyOn: boolean; compact?: boolean };
+type Props = {
+  onHelp: () => void;
+  onTour: () => void;
+  onJourney: () => void;
+  onBorehole?: () => void;
+  onExport?: () => void;
+  onPresent?: () => void;
+  journeyOn: boolean;
+  compact?: boolean;
+};
 
 // Precision SVG Vector Icons
 function IconWedge() {
@@ -70,6 +79,33 @@ function IconPlay() {
   );
 }
 
+function IconDrill() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 2v14M9 16l3 6 3-6M8 6h8M6 10h12" />
+    </svg>
+  );
+}
+
+function IconCamera() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </svg>
+  );
+}
+
+function IconPresent() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  );
+}
+
 function IconReset() {
   return (
     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -80,7 +116,7 @@ function IconReset() {
 }
 
 /** Floating Aerospace Control Dock */
-export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Props) {
+export function ActionBar({ onHelp, onTour, onJourney, onBorehole, onExport, onPresent, journeyOn, compact }: Props) {
   const view = useEarth((s) => s.view);
   const cutDeg = useEarth((s) => s.cutDeg);
   const scaleMode = useEarth((s) => s.scaleMode);
@@ -172,9 +208,41 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
 
         <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden />
 
+        {onBorehole && (
+          <button
+            className="btn btn-sm shrink-0"
+            onClick={onBorehole}
+            title="Seberapa Jauh Manusia Pernah Mengebor? (Komparasi Kola vs Bumi)"
+          >
+            <IconDrill /> <span>Batas Bor (Kola)</span>
+          </button>
+        )}
+
         <button className="btn btn-sm shrink-0" onClick={onTour}>
           <IconPlay /> <span>{A.tour}</span>
         </button>
+
+        {onExport && (
+          <button
+            className="btn btn-sm shrink-0 !w-8 !p-0"
+            onClick={onExport}
+            title="Ekspor Diagram Ilmiah (PNG)"
+            aria-label="Ekspor Diagram"
+          >
+            <IconCamera />
+          </button>
+        )}
+
+        {onPresent && (
+          <button
+            className="btn btn-sm shrink-0 !w-8 !p-0"
+            onClick={onPresent}
+            title="Mode Presentasi Layar Penuh (P)"
+            aria-label="Mode Presentasi"
+          >
+            <IconPresent />
+          </button>
+        )}
 
         <button className="btn btn-sm shrink-0 !w-8 !p-0" onClick={resetView} title={A.reset}>
           <IconReset />
