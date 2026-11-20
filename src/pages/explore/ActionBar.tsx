@@ -93,9 +93,9 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
   const toggle = (v: typeof view) => setView(view === v ? 'closed' : v);
 
   return (
-    <div className="pointer-events-none flex flex-col items-center gap-2.5">
+    <div className="pointer-events-none flex flex-col items-center gap-2">
       {view === 'wedge' && !compact && (
-        <div className="hud-card pointer-events-auto w-[min(92vw,26rem)] px-4 py-2.5 border border-white/12 shadow-2xl backdrop-blur-2xl">
+        <div className="card pointer-events-auto w-[min(92vw,24rem)] px-3 py-2 shadow-lg">
           <SliderField
             label={ui.explore.cutAngle}
             value={Math.round(cutDeg)}
@@ -116,14 +116,10 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
       <div
         role="toolbar"
         aria-label={A.viewGroup}
-        className="glass-dock scroll-thin pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-1.5 overflow-x-auto px-2.5 py-1.5"
+        className="card scroll-thin pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-1.5 overflow-x-auto p-1.5 shadow-xl"
       >
         <button
-          className={`btn btn-sm shrink-0 !rounded-full !px-3.5 transition-all ${
-            view === 'wedge'
-              ? '!border-amber-500/50 !bg-amber-500/20 !text-amber-300 shadow-[0_0_14px_rgba(245,158,11,0.25)]'
-              : '!bg-panel/70 hover:!bg-panel2'
-          }`}
+          className="btn btn-sm shrink-0"
           aria-pressed={view === 'wedge'}
           onClick={() => toggle('wedge')}
         >
@@ -131,11 +127,7 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
         </button>
 
         <button
-          className={`btn btn-sm shrink-0 !rounded-full !px-3.5 transition-all ${
-            view === 'half'
-              ? '!border-amber-500/50 !bg-amber-500/20 !text-amber-300 shadow-[0_0_14px_rgba(245,158,11,0.25)]'
-              : '!bg-panel/70 hover:!bg-panel2'
-          }`}
+          className="btn btn-sm shrink-0"
           aria-pressed={view === 'half'}
           onClick={() => toggle('half')}
         >
@@ -143,25 +135,17 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
         </button>
 
         <button
-          className={`btn btn-sm shrink-0 !rounded-full !px-3.5 transition-all ${
-            view === 'explode'
-              ? '!border-amber-500/50 !bg-amber-500/20 !text-amber-300 shadow-[0_0_14px_rgba(245,158,11,0.25)]'
-              : '!bg-panel/70 hover:!bg-panel2'
-          }`}
+          className="btn btn-sm shrink-0"
           aria-pressed={view === 'explode'}
           onClick={() => toggle('explode')}
         >
           <IconPeel /> <span>{A.peel}</span>
         </button>
 
-        <span className="mx-1 h-5 w-px shrink-0 bg-white/12" aria-hidden />
+        <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden />
 
         <button
-          className={`btn btn-sm shrink-0 !rounded-full !px-3 transition-all ${
-            scaleMode === 'true'
-              ? '!border-emerald-500/50 !bg-emerald-500/15 !text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
-              : '!bg-panel/70 hover:!bg-panel2'
-          }`}
+          className="btn btn-sm shrink-0"
           aria-pressed={scaleMode === 'true'}
           title={scaleMode === 'true' ? ui.explore.scaleBadge.trueHint : ui.explore.scaleBadge.exaggeratedHint}
           onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
@@ -170,7 +154,7 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
         </button>
 
         <button
-          className="btn btn-sm shrink-0 !rounded-full !px-3 !bg-panel/70 hover:!bg-panel2"
+          className="btn btn-sm shrink-0"
           title={`${G.label}: ${grouping === 'compositional' ? G.compositionalHint : G.mechanicalHint}`}
           aria-label={`${G.label}: ${grouping === 'compositional' ? G.compositional : G.mechanical}`}
           onClick={() => setGrouping(grouping === 'compositional' ? 'mechanical' : 'compositional')}
@@ -179,28 +163,24 @@ export function ActionBar({ onHelp, onTour, onJourney, journeyOn, compact }: Pro
         </button>
 
         <button
-          className={`btn btn-sm shrink-0 !rounded-full !px-3 transition-all ${
-            journeyOn
-              ? '!border-cyan-500/50 !bg-cyan-500/20 !text-cyan-300 shadow-[0_0_14px_rgba(6,182,212,0.25)]'
-              : '!bg-panel/70 hover:!bg-panel2'
-          }`}
+          className="btn btn-sm shrink-0"
           aria-pressed={journeyOn}
           onClick={onJourney}
         >
           <IconProbe /> <span>{A.journey}</span>
         </button>
 
-        <span className="mx-1 h-5 w-px shrink-0 bg-white/12" aria-hidden />
+        <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden />
 
-        <button className="btn btn-sm shrink-0 !rounded-full !px-3 !bg-panel/70 hover:!bg-panel2" onClick={onTour}>
+        <button className="btn btn-sm shrink-0" onClick={onTour}>
           <IconPlay /> <span>{A.tour}</span>
         </button>
 
-        <button className="btn btn-sm shrink-0 !rounded-full !w-9 !p-0 !bg-panel/70 hover:!bg-panel2" onClick={resetView} title={A.reset}>
+        <button className="btn btn-sm shrink-0 !w-8 !p-0" onClick={resetView} title={A.reset}>
           <IconReset />
         </button>
 
-        <button className="btn btn-sm shrink-0 !rounded-full !w-9 !p-0 font-mono font-bold text-xs !bg-panel/70 hover:!bg-panel2" onClick={onHelp} aria-label={A.help}>
+        <button className="btn btn-sm shrink-0 !w-8 !p-0 text-xs font-semibold" onClick={onHelp} aria-label={A.help}>
           ?
         </button>
       </div>

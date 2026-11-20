@@ -166,46 +166,46 @@ export function InfoPanel({ layer }: { layer: EarthLayer }) {
       <Tabs tabs={P.tabs} active={tab} onChange={setTab} label={layer.name}>
         {tab === 0 && (
           <div className="grid gap-3">
-            <p className="text-sm leading-relaxed text-slate-300">
+            <p className="text-sm leading-relaxed text-ink">
               <RichText text={layer.summary} />
             </p>
 
-            {/* High-Tech Telemetry Cards Grid */}
-            <div className="grid grid-cols-2 gap-2 my-1">
-              <div className="hud-card p-2.5 border border-white/10 rounded-xl">
-                <span className="font-mono text-[9px] text-muted block uppercase tracking-wider">TEBAL LAPISAN</span>
-                <span className="font-mono text-sm font-bold text-cyan-400">
+            {/* Scientific Properties Summary */}
+            <div className="grid grid-cols-2 gap-2 border border-line rounded-lg p-2.5 bg-panel-2/40 my-1 text-xs">
+              <div>
+                <span className="text-[10px] text-muted block uppercase font-medium">Ketebalan</span>
+                <span className="font-semibold text-ink">
                   {Math.abs(layer.topKm - layer.bottomKm) > 0 ? `≈ ${fmtAuto(Math.abs(layer.topKm - layer.bottomKm))} km` : '—'}
                 </span>
               </div>
-              <div className="hud-card p-2.5 border border-white/10 rounded-xl">
-                <span className="font-mono text-[9px] text-muted block uppercase tracking-wider">ESTIMASI SUHU</span>
-                <span className="font-mono text-sm font-bold text-amber-400">
+              <div>
+                <span className="text-[10px] text-muted block uppercase font-medium">Suhu</span>
+                <span className="font-semibold text-ink">
                   {layer.tempC ? `${fmtRange(layer.tempC, 0, '°C')}` : '—'}
                 </span>
               </div>
-              <div className="hud-card p-2.5 border border-white/10 rounded-xl">
-                <span className="font-mono text-[9px] text-muted block uppercase tracking-wider">TEKANAN</span>
-                <span className="font-mono text-sm font-bold text-slate-200">
+              <div>
+                <span className="text-[10px] text-muted block uppercase font-medium">Tekanan</span>
+                <span className="font-semibold text-ink">
                   {layer.pressure ? `${fmtAuto(layer.pressure.max)} ${layer.pressure.unit}` : '—'}
                 </span>
               </div>
-              <div className="hud-card p-2.5 border border-white/10 rounded-xl">
-                <span className="font-mono text-[9px] text-muted block uppercase tracking-wider">DENSITAS</span>
-                <span className="font-mono text-sm font-bold text-emerald-400">
+              <div>
+                <span className="text-[10px] text-muted block uppercase font-medium">Densitas</span>
+                <span className="font-semibold text-ink">
                   {layer.densityGcm3 ? `${fmtRange(layer.densityGcm3, 2, 'g/cm³')}` : '—'}
                 </span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 shadow-[0_0_12px_rgba(245,158,11,0.08)]">
-              <div className="label !text-amber-400 font-mono tracking-wider">{P.keyFact}</div>
-              <p className="mt-1 font-semibold text-sm">
+            <div className="rounded-lg border-l-2 border-accent bg-accent-soft p-3">
+              <div className="label !text-accent">{P.keyFact}</div>
+              <p className="mt-1 text-sm font-medium leading-snug">
                 <RichText text={layer.keyFact} />
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <span className="chip chip-cyan">{rangeText(layer)}</span>
+              <span className="chip">{rangeText(layer)}</span>
               {layer.state && <span className="chip">{ui.explore.states[layer.state]}</span>}
               {parent && (
                 <button className="chip" onClick={() => select(parent.id)}>

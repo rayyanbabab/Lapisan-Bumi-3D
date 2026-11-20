@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  server: {
+    port: 5180,
+  },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   worker: { format: 'es' },
   build: { chunkSizeWarningLimit: 1200 },
