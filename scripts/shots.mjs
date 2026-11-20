@@ -7,7 +7,7 @@ const [out, hash = '#/', size = '1440x900', ...steps] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
 const base = process.env.BASE_URL ?? 'http://localhost:5173/';
 const browser = await chromium.launch({
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
 });
 const mobile = width < 600;
 const ctx = await browser.newContext({
@@ -27,7 +27,10 @@ for (const s of steps) {
   const i = s.indexOf(':');
   const kind = s.slice(0, i);
   const arg = s.slice(i + 1);
-  if (kind === 'click') await page.locator(arg).first().click();
+  if (kind === 'click') {
+    const el = page.locator(arg).first();
+    await el.dispatchEvent('click');
+  }
   else if (kind === 'wait') await page.waitForTimeout(Number(arg));
   else if (kind === 'key') await page.keyboard.press(arg);
   else if (kind === 'wheel') await page.mouse.wheel(0, Number(arg));
