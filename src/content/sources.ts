@@ -85,5 +85,35 @@ export const refs = {
     author: 'Wentworth, C. K.',
     year: 1922,
   },
+  smithsonianGvp: {
+    title: 'Volcanoes of the World, v. 5.2 (Global Volcanism Program)',
+    author: 'Smithsonian Institution',
+    year: 2024,
+    url: 'https://volcano.si.edu/',
+  },
+  usgsVolcano: {
+    title: 'Volcano Hazards Program & Plate Tectonics Overview',
+    author: 'USGS',
+    year: 2024,
+    url: 'https://www.usgs.gov/programs/VHP',
+  },
+  pvmbg: {
+    title: 'Data Dasar Gunung Api Indonesia (MAGMA Indonesia)',
+    author: 'Pusat Vulkanologi dan Mitigasi Bencana Geologi (PVMBG)',
+    year: 2024,
+    url: 'https://magma.esdm.go.id/',
+  },
+  morgan1971: {
+    title: 'Convection plumes in the lower mantle. Nature, 230, 42–43',
+    author: 'Morgan, W. J.',
+    year: 1971,
+    url: 'https://doi.org/10.1038/230042a0',
+  },
+  newHallSelf1982: {
+    title: 'The volcanic explosivity index (VEI): An estimate of explosive magnitude for historical volcanism. Journal of Geophysical Research, 87(C2), 1231–1238',
+    author: 'Newhall, C. G. & Self, S.',
+    year: 1982,
+    url: 'https://doi.org/10.1029/JC087iC02p01231',
+  },
   spec: { title: 'Ringkasan konten ilmiah proyek (BUMILAPIS.md Bagian 3)', year: 2026 },
 } satisfies Record<string, Source>;

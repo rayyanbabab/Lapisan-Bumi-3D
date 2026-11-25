@@ -9,12 +9,23 @@ type Props = {
   onHelp: () => void;
   onTour: () => void;
   onJourney: () => void;
+  onVolcanoes?: () => void;
+  volcanoesOpen?: boolean;
   onBorehole?: () => void;
   onExport?: () => void;
   onPresent?: () => void;
   journeyOn: boolean;
   compact?: boolean;
 };
+
+function IconVolcano() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <path d="M3 20 L9 8 L11 9.5 L13 9.5 L15 8 L21 20 Z" fill="currentColor" fillOpacity="0.25" />
+      <path d="M10.5 7.5 Q12 4.5 13.5 7.5" stroke="#f59e0b" />
+    </svg>
+  );
+}
 
 // Precision SVG Vector Icons
 function IconWedge() {
@@ -116,7 +127,7 @@ function IconReset() {
 }
 
 /** Floating Aerospace Control Dock */
-export function ActionBar({ onHelp, onTour, onJourney, onBorehole, onExport, onPresent, journeyOn, compact }: Props) {
+export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpen, onBorehole, onExport, onPresent, journeyOn, compact }: Props) {
   const view = useEarth((s) => s.view);
   const cutDeg = useEarth((s) => s.cutDeg);
   const scaleMode = useEarth((s) => s.scaleMode);
@@ -205,6 +216,17 @@ export function ActionBar({ onHelp, onTour, onJourney, onBorehole, onExport, onP
         >
           <IconProbe /> <span>{A.journey}</span>
         </button>
+
+        {onVolcanoes && (
+          <button
+            className="btn btn-sm shrink-0"
+            aria-pressed={volcanoesOpen}
+            onClick={onVolcanoes}
+            title="Peta Gunung Api 3D Dunia & Jalur Magma (Mantle Plume)"
+          >
+            <IconVolcano /> <span>{A.volcanoes}</span>
+          </button>
+        )}
 
         <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden />
 

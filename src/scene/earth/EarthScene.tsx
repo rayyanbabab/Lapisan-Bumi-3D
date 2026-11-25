@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, PerformanceMonitor, Stars } from '@react-three/drei';
 import { Bloom, EffectComposer, SMAA, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { MathUtils, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
+import { MathUtils, Raycaster, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { layers, discontinuities } from '@/content/layers';
 import { displayRadius } from '@/lib/profile/scale';
 import { pickShell, shellTargets, type ShellTarget, type Vec3 } from '@/lib/profile/shells';
@@ -11,7 +11,7 @@ import { useEarth, type EarthState } from '@/store/earth';
 import { useQuality } from '@/store/quality';
 import { live, overlayEls, prefersReducedMotion } from './live';
 import { Shells } from './Shells';
-import { Overlays } from './Overlays';
+import { Overlays, latLonToVector3 } from './Overlays';
 
 /** Elevation angle (degrees) of each label along the labelled cut face. */
 const PHI: Record<string, number> = {
@@ -105,8 +105,12 @@ function Animator() {
       l.rInner += (t.rInner - l.rInner) * k;
       l.cut += (t.cut - l.cut) * k;
       l.offsetZ += (t.offsetZ - l.offsetZ) * k;
-      l.opacity += (t.opacity - l.opacity) * Math.min(1, k * 1.6);
-      if (Math.abs(t.opacity - l.opacity) < 0.01) l.opacity = t.opacity;
+      const isMantle = ['upper-mantle', 'asthenosphere', 'transition-zone', 'lower-mantle', 'mesosphere-mantle'].includes(t.id);
+      const isCrust = t.id === 'continental-crust' || t.id === 'lithosphere';
+      const xrayFactor = s.xrayMantle && s.view !== 'explode' ? (isMantle ? 0.0 : isCrust ? 0.22 : 1) : 1;
+      const targetOpacity = t.opacity * xrayFactor;
+      l.opacity += (targetOpacity - l.opacity) * Math.min(1, k * 1.6);
+      if (Math.abs(targetOpacity - l.opacity) < 0.01) l.opacity = targetOpacity;
       const hi = s.selectedId === t.id ? 1 : s.hoveredId === t.id ? 0.55 : 0;
       const dim = s.selectedId && s.selectedId !== t.id && live.shells.has(s.selectedId) ? 1 : 0;
       l.highlight += (hi - l.highlight) * Math.min(1, k * 2);
@@ -154,6 +158,11 @@ function computePose(s: EarthState, aspect: number) {
   }
   if (s.overlays.magnetosphere && dist < 7 && s.view !== 'explode' && !sel) dist = 7;
   if (s.depthKm !== null && s.depthKm > 700) dist = Math.max(dist, displayRadius(s.depthKm, s.scaleMode) * 2.9);
+  if (s.cameraTarget && !s.selectedId && s.view !== 'explode') {
+    dir = latLonToVector3(s.cameraTarget.lat, s.cameraTarget.lon, 1.0, new Vector3()).normalize();
+    dist = s.cameraTarget.dist;
+    target.set(0, 0, 0);
+  }
   return { pos: target.clone().addScaledVector(dir, dist * fit), target };
 }
 
@@ -164,9 +173,11 @@ function CameraRig() {
   const selectedId = useEarth((s) => s.selectedId);
   const scaleMode = useEarth((s) => s.scaleMode);
   const nonce = useEarth((s) => s.cameraNonce);
+  const targetNonce = useEarth((s) => s.cameraTarget?.nonce ?? 0);
   const magnet = useEarth((s) => s.overlays.magnetosphere);
   const far = useEarth((s) => (s.depthKm ?? 0) > 700);
   const journeyOn = useEarth((s) => s.depthKm !== null);
+  const rightOpen = useEarth((s) => !!s.selectedId || s.volcanoPanelOpen || !!s.selectedVolcanoId);
   const first = useRef(true);
 
   useEffect(() => {
@@ -177,9 +188,10 @@ function CameraRig() {
     first.current = false;
     void c.setLookAt(pos.x, pos.y, pos.z, target.x, target.y, target.z, animate);
     const wide = size.width / size.height > 1.25;
-    void c.setFocalOffset(journeyOn && wide ? -pos.distanceTo(target) * 0.16 : 0, 0, 0, animate);
+    const offset = journeyOn && wide ? -pos.distanceTo(target) * 0.16 : rightOpen && wide ? pos.distanceTo(target) * 0.1 : 0;
+    void c.setFocalOffset(offset, 0, 0, animate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedId, scaleMode, nonce, magnet, far, journeyOn, size.width < size.height]);
+  }, [view, selectedId, scaleMode, nonce, targetNonce, magnet, far, journeyOn, rightOpen, size.width < size.height]);
 
   useEffect(() => {
     const c = controls.current;
@@ -211,6 +223,15 @@ function CameraRig() {
 
 const toVec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
+function extractVolcanoId(obj: Object3D | null): string | null {
+  let cur: Object3D | null = obj;
+  while (cur) {
+    if (typeof cur.userData?.volcanoId === 'string') return cur.userData.volcanoId;
+    cur = cur.parent;
+  }
+  return null;
+}
+
 function Picker() {
   const gl = useThree((t) => t.gl);
   const camera = useThree((t) => t.camera);
@@ -223,13 +244,35 @@ function Picker() {
       const r = el.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
-      return pickShell(toVec3(ray.ray.origin), toVec3(ray.ray.direction), live.list);
+      const shellHit = pickShell(toVec3(ray.ray.origin), toVec3(ray.ray.direction), live.list);
+      let volcanoId: string | null = null;
+      if (live.volcanoRoot && live.volcanoRoot.visible) {
+        const hits = ray.intersectObject(live.volcanoRoot, true);
+        const xray = useEarth.getState().xrayMantle;
+        for (const h of hits) {
+          if (!h.object.visible) continue;
+          // Ensure back-side volcanoes don't get picked through solid globe unless X-Ray is on
+          if (!xray && shellHit && h.distance > shellHit.t + 0.045) continue;
+          const id = extractVolcanoId(h.object);
+          if (id) {
+            volcanoId = id;
+            break;
+          }
+        }
+      }
+      return { shellHit, volcanoId };
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || e.buttons !== 0) return;
-      const hit = pick(e);
-      useEarth.getState().hover(hit?.id ?? null);
-      el.style.cursor = hit ? 'pointer' : 'grab';
+      const { shellHit, volcanoId } = pick(e);
+      if (volcanoId) {
+        useEarth.getState().hoverVolcano(volcanoId);
+        useEarth.getState().hover(null);
+      } else {
+        useEarth.getState().hoverVolcano(null);
+        useEarth.getState().hover(shellHit?.id ?? null);
+      }
+      el.style.cursor = volcanoId || shellHit ? 'pointer' : 'grab';
       const tip = overlayEls.tooltip;
       if (tip) {
         const r = el.getBoundingClientRect();
@@ -243,10 +286,17 @@ function Picker() {
       const quick = performance.now() - down.t < 600;
       down = null;
       if (moved > 6 || !quick) return;
-      const hit = pick(e);
-      useEarth.getState().select(hit?.id ?? null);
+      const { shellHit, volcanoId } = pick(e);
+      if (volcanoId) {
+        useEarth.getState().selectVolcano(volcanoId);
+      } else {
+        useEarth.getState().select(shellHit?.id ?? null);
+      }
     };
-    const onLeave = () => useEarth.getState().hover(null);
+    const onLeave = () => {
+      useEarth.getState().hover(null);
+      useEarth.getState().hoverVolcano(null);
+    };
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointerup', onUp);
@@ -369,13 +419,16 @@ export default function EarthScene() {
     <Canvas
       flat
       dpr={level === 'high' ? [1, 2] : [1, 1.25]}
-      gl={{ antialias: false, powerPreference: 'high-performance' }}
+      gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       camera={{ fov: 40, near: 0.05, far: 400, position: [1.8, 1, 2.9] }}
       style={{ background: '#03050c', touchAction: 'none' }}
       aria-hidden
     >
       <PerformanceMonitor onDecline={() => setLevel('low')} flipflops={2} />
       <color attach="background" args={['#03050c']} />
+      <ambientLight intensity={0.5} />
+      <directionalLight position={[live.sun.x * 10, live.sun.y * 10, live.sun.z * 10]} intensity={2.2} color="#fff7ed" />
+      <directionalLight position={[-live.sun.x * 8, -live.sun.y * 4, -live.sun.z * 8]} intensity={0.32} color="#64748b" />
       <Stars radius={120} depth={60} count={level === 'high' ? 6000 : 2500} factor={4.5} saturation={0.4} fade speed={0.4} />
       <Animator />
       <Suspense fallback={<Shells procedural />}>

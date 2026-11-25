@@ -195,3 +195,36 @@ export const quizQuestionSchema = z.object({
   explanation: z.string().min(10),
 });
 export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
+
+export const VOLCANO_TYPES = ['stratovolcano', 'shield', 'caldera'] as const;
+export const TECTONIC_SETTINGS = ['subduction', 'hotspot', 'rift'] as const;
+export const CONTINENTS = ['asia', 'oceania', 'north-america', 'south-america', 'europe', 'africa', 'antarctica'] as const;
+
+export const volcanoSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  name: z.string().min(2),
+  region: z.string().min(2),
+  continent: z.enum(CONTINENTS),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  elevationM: z.number(),
+  volcanoType: z.enum(VOLCANO_TYPES),
+  tectonicSetting: z.enum(TECTONIC_SETTINGS),
+  hasMantlePlume: z.boolean(),
+  /** Approximate magma source depth (km beneath surface; ~2891 km for deep D'' plumes). */
+  magmaDepthKm: z.number().positive(),
+  veiMax: z.number().int().min(0).max(8).nullable(),
+  notableEruptionYear: z.string().min(1),
+  activeStatus: z.enum(['active', 'dormant', 'supervolcano']),
+  magmaComposition: z.string().min(3),
+  summary: z.string().min(30),
+  geologicalProfile: z.string().min(40),
+  plumeOrSlabNote: z.string().min(30),
+  insights: z.array(z.string()).min(2),
+  sources: z.array(sourceSchema).min(1),
+  verified: z.boolean(),
+});
+export type Volcano = z.infer<typeof volcanoSchema>;
+export type VolcanoType = (typeof VOLCANO_TYPES)[number];
+export type TectonicSetting = (typeof TECTONIC_SETTINGS)[number];
+export type Continent = (typeof CONTINENTS)[number];

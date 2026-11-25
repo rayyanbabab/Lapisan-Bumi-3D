@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Vector3, type Object3D } from 'three';
 import type { ShellTarget } from '@/lib/profile/shells';
 
 /** Mutable per-frame scene state shared by the animator, meshes, picker and label projector. */
@@ -12,6 +12,8 @@ export const live = {
   sun: new Vector3(0.82, 0.36, 0.45).normalize(),
   /** Longitude offset (turns) applied to the surface texture so that Indonesia faces the default camera. */
   lonOffset: 0.49,
+  /** Root group of clickable 3D volcano peaks for deterministic Picker raycasting. */
+  volcanoRoot: null as Object3D | null,
 };
 
 /** DOM elements registered by the page for projection (labels) and the hover tooltip. */

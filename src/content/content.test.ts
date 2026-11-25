@@ -4,7 +4,8 @@ import { glossary } from './glossary';
 import { quizzes } from './quizzes';
 import { tour } from './tour';
 import { scaleMarkers } from './markers';
-import { earthLayerSchema, formationSchema, glossaryEntrySchema, lithologySchema, quizQuestionSchema, sourceSchema, stratColumnSchema } from './schema';
+import { volcanoes, volcanoById } from './volcanoes';
+import { earthLayerSchema, formationSchema, glossaryEntrySchema, lithologySchema, quizQuestionSchema, sourceSchema, stratColumnSchema, volcanoSchema } from './schema';
 import { builtinColumns } from './columns';
 import { formationById, formations } from './formations';
 import { lithologies, lithologyById } from './lithologies';
@@ -78,6 +79,19 @@ describe('learning content', () => {
 
   it('has sourced scale markers', () => {
     for (const m of scaleMarkers) for (const s of m.sources) expect(sourceSchema.safeParse(s).success).toBe(true);
+  });
+
+  it('has curated global 3D volcanoes with valid schema, sources and core hotspots', () => {
+    expect(volcanoes.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(volcanoes.map((v) => v.id)).size).toBe(volcanoes.length);
+    for (const v of volcanoes) {
+      const r = volcanoSchema.safeParse(v);
+      expect(r.success, `${v.id}: ${r.success ? '' : JSON.stringify(r.error.issues)}`).toBe(true);
+    }
+    for (const reqId of ['merapi', 'krakatau', 'toba', 'tambora', 'fuji', 'yellowstone', 'kilauea', 'vesuvius']) {
+      expect(volcanoById.has(reqId), reqId).toBe(true);
+    }
+    expect(volcanoes.some((v) => v.hasMantlePlume && v.magmaDepthKm === 2891)).toBe(true);
   });
 });
 

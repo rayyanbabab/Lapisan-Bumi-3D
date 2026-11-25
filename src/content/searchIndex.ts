@@ -3,6 +3,7 @@ import { formations } from './formations';
 import { glossary } from './glossary';
 import { environmentNames } from './vocab';
 import { layers } from './layers';
+import { volcanoes } from './volcanoes';
 import { ui } from './ui';
 
 const pages: SearchItem[] = [
@@ -32,6 +33,13 @@ export function searchIndex(): SearchItem[] {
       body: `${l.summary} ${l.keyFact}`,
     })),
     ...formations.map<SearchItem>((f) => ({ kind: 'formation', title: f.name, subtitle: `${f.basin} · ${f.age}`, to: `/formasi/${f.id}`, body: f.description })),
+    ...volcanoes.map<SearchItem>((v) => ({
+      kind: 'volcano',
+      title: v.name,
+      subtitle: `${v.region} · VEI ${v.veiMax ?? '?'}`,
+      to: `/?gunung=${v.id}`,
+      body: `${v.summary} ${v.geologicalProfile} ${v.plumeOrSlabNote}`,
+    })),
     ...Object.entries(environmentNames).map<SearchItem>(([id, name]) => ({ kind: 'environment', title: name, subtitle: 'Lingkungan pengendapan', to: `/interpretasi?lingkungan=${id}` })),
     ...extra,
     ...glossary.map<SearchItem>((g) => ({

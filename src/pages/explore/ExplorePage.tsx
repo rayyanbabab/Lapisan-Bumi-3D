@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { discontinuities, layerById, layers } from '@/content/layers';
+import { volcanoById } from '@/content/volcanoes';
 import { ui } from '@/content/ui';
 import { useEarth } from '@/store/earth';
 import { overlayEls } from '@/scene/earth/live';
@@ -20,6 +21,7 @@ import type { OverlayKey } from '@/store/earth';
 import { BoreholeModal } from './BoreholeModal';
 import { EarthquakeCard } from './EarthquakeCard';
 import { PresentationControls } from './PresentationControls';
+import { VolcanoPanel } from './VolcanoPanel';
 import { exportScientificDiagram } from '@/lib/exportDiagram';
 
 const EarthScene = lazy(() => import('@/scene/earth/EarthScene'));
@@ -122,20 +124,29 @@ const OVERLAY_KEYS: OverlayKey[] = [
   'ozone',
   'plates',
   'ringOfFire',
+  'volcanoes',
+  'mantlePlumes',
   'earthquakes',
   'magnetosphere',
   'aurora',
 ];
 
-function OverlayMenu({ onClose }: { onClose: () => void }) {
+function OverlayMenu({ onClose, rightOffset }: { onClose: () => void; rightOffset?: number }) {
   const overlays = useEarth((s) => s.overlays);
   const toggle = useEarth((s) => s.toggleOverlay);
+  const xrayMantle = useEarth((s) => s.xrayMantle);
+  const setXrayMantle = useEarth((s) => s.setXrayMantle);
   const view = useEarth((s) => s.view);
   const setView = useEarth((s) => s.setView);
   const O = ui.explore.overlays;
 
   return (
-    <div className="card absolute right-3 top-14 z-30 grid w-80 gap-1 p-2.5 shadow-2xl border border-line bg-panel" role="group" aria-label={O.title}>
+    <div
+      className="card absolute right-3 top-14 z-30 grid w-80 gap-1 p-2.5 shadow-2xl border border-line bg-panel"
+      style={rightOffset !== undefined ? { right: rightOffset } : undefined}
+      role="group"
+      aria-label={O.title}
+    >
       <div className="flex items-center justify-between px-1 mb-1 border-b border-line pb-1.5">
         <h2 className="text-xs font-bold uppercase tracking-wider text-muted">{O.title}</h2>
         <button className="btn btn-sm !w-6 !p-0" onClick={onClose} aria-label={ui.common.close}>
@@ -148,13 +159,13 @@ function OverlayMenu({ onClose }: { onClose: () => void }) {
             key={k}
             role="switch"
             aria-checked={overlays[k]}
-            className="flex min-h-9 w-full items-center gap-2 rounded px-2 text-left text-xs font-medium hover:bg-panel-2 transition-colors"
+            className="flex min-h-9 w-full items-center gap-2 rounded px-2 text-left text-xs font-medium hover:bg-panel2 transition-colors"
             onClick={() => {
               toggle(k);
               if (
                 !overlays[k] &&
                 view === 'closed' &&
-                !['plates', 'ringOfFire', 'earthquakes', 'magnetosphere', 'aurora'].includes(k)
+                !['plates', 'ringOfFire', 'volcanoes', 'earthquakes', 'magnetosphere', 'aurora'].includes(k)
               ) {
                 setView('wedge');
               }
@@ -175,6 +186,28 @@ function OverlayMenu({ onClose }: { onClose: () => void }) {
             <span className="truncate">{O[k]}</span>
           </button>
         ))}
+
+        {/* Quick Mantle X-Ray toggle inside overlays menu */}
+        <button
+          role="switch"
+          aria-checked={xrayMantle}
+          className="flex min-h-9 w-full items-center gap-2 rounded px-2 text-left text-xs font-medium hover:bg-panel2 transition-colors"
+          onClick={() => setXrayMantle(!xrayMantle)}
+        >
+          <span
+            aria-hidden
+            className={`grid h-4 w-7 shrink-0 items-center rounded-full px-0.5 transition-colors ${
+              xrayMantle ? 'bg-accent' : 'bg-line'
+            }`}
+          >
+            <span
+              className={`h-3 w-3 rounded-full bg-white transition-transform ${
+                xrayMantle ? 'translate-x-3' : ''
+              }`}
+            />
+          </span>
+          <span className="truncate">{O.xrayMantle}</span>
+        </button>
       </div>
       <p className="px-1 text-[10px] leading-tight text-muted border-t border-line pt-1.5 mt-1">
         {O.needsCut} {overlays.plates && O.platesCredit}
@@ -185,16 +218,31 @@ function OverlayMenu({ onClose }: { onClose: () => void }) {
 
 function HoverTip() {
   const hoveredId = useEarth((s) => s.hoveredId);
+  const hoveredVolcanoId = useEarth((s) => s.hoveredVolcanoId);
   const layer = hoveredId ? layerById.get(hoveredId) : null;
+  const volcano = hoveredVolcanoId ? volcanoById.get(hoveredVolcanoId) : null;
+  const shown = !!(volcano || layer);
   return (
     <div
       ref={(el) => void (overlayEls.tooltip = el)}
       className="pointer-events-none absolute left-0 top-0 z-20 rounded-md border border-line bg-panel/95 px-2.5 py-1.5 text-xs text-ink shadow-lg"
-      style={{ opacity: layer ? 1 : 0, transition: 'opacity .15s' }}
+      style={{ opacity: shown ? 1 : 0, transition: 'opacity .15s' }}
       aria-hidden
     >
-      <div className="text-xs font-bold">{layer?.name}</div>
-      <div className="opacity-75 text-[11px]">{ui.explore.hoverHint}</div>
+      {volcano ? (
+        <>
+          <div className="text-xs font-bold">{volcano.name}</div>
+          <div className="opacity-75 text-[11px]">
+            {ui.explore.volcanoes.types[volcano.volcanoType].split(' ')[0]} ·{' '}
+            {volcano.veiMax !== null ? `VEI ${volcano.veiMax}` : volcano.region}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="text-xs font-bold">{layer?.name}</div>
+          <div className="opacity-75 text-[11px]">{ui.explore.hoverHint}</div>
+        </>
+      )}
     </div>
   );
 }
@@ -204,11 +252,18 @@ export default function ExplorePage() {
   const mobile = useIsMobile();
   const webgl = useMemo(hasWebGL, []);
   const selectedId = useEarth((s) => s.selectedId);
+  const selectedVolcanoId = useEarth((s) => s.selectedVolcanoId);
+  const volcanoPanelOpen = useEarth((s) => s.volcanoPanelOpen);
+  const setVolcanoPanelOpen = useEarth((s) => s.setVolcanoPanelOpen);
+  const selectVolcano = useEarth((s) => s.selectVolcano);
   const scaleMode = useEarth((s) => s.scaleMode);
   const view = useEarth((s) => s.view);
   const setScaleMode = useEarth((s) => s.setScaleMode);
   const select = useEarth((s) => s.select);
   const selected = selectedId ? (layerById.get(selectedId) ?? null) : null;
+  const selectedVolcano = selectedVolcanoId ? (volcanoById.get(selectedVolcanoId) ?? null) : null;
+  const rightVolcanoOpen = volcanoPanelOpen || !!selectedVolcano;
+  const rightPanelOpen = !!selected || rightVolcanoOpen;
   const [listOpen, setListOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -254,8 +309,21 @@ export default function ExplorePage() {
       if (presentationMode) setPresentationMode(false);
       else if (boreholeModalOpen) setBoreholeModalOpen(false);
       else if (listOpen) setListOpen(false);
+      else if (selectedVolcanoId) selectVolcano(null);
+      else if (volcanoPanelOpen) setVolcanoPanelOpen(false);
       else select(null);
-    }, [presentationMode, setPresentationMode, boreholeModalOpen, setBoreholeModalOpen, listOpen, select]),
+    }, [
+      presentationMode,
+      setPresentationMode,
+      boreholeModalOpen,
+      setBoreholeModalOpen,
+      listOpen,
+      selectedVolcanoId,
+      selectVolcano,
+      volcanoPanelOpen,
+      setVolcanoPanelOpen,
+      select,
+    ]),
     !help,
   );
 
@@ -287,6 +355,7 @@ export default function ExplorePage() {
     try {
       const ok = await exportScientificDiagram({
         layer: selected,
+        volcano: selectedVolcano,
         scaleMode,
         viewMode: view,
       });
@@ -299,7 +368,7 @@ export default function ExplorePage() {
       setExportNotice('Gagal mengekspor diagram.');
     }
     setTimeout(() => setExportNotice(null), 3000);
-  }, [selected, scaleMode, view]);
+  }, [selected, selectedVolcano, scaleMode, view]);
 
   const handlePresent = useCallback(() => {
     setPresentationMode(true);
@@ -309,7 +378,7 @@ export default function ExplorePage() {
   }, [setPresentationMode]);
 
   const B = ui.explore.scaleBadge;
-  const sheetOpen = mobile && !touring && (!!selected || journeyOn);
+  const sheetOpen = mobile && !touring && (!!selected || journeyOn || rightVolcanoOpen);
 
   return (
     <div className="relative h-full overflow-hidden bg-[#03050c] text-ink">
@@ -378,18 +447,23 @@ export default function ExplorePage() {
 
             <button
               className={`btn btn-sm absolute z-10 ${mobile ? 'right-2 top-14' : 'top-2'}`}
-              style={mobile ? undefined : { right: selected ? 404 : 12 }}
+              style={mobile ? undefined : { right: rightPanelOpen ? 404 : 12 }}
               aria-expanded={overlayOpen}
               onClick={() => setOverlayOpen((v) => !v)}
             >
               <span aria-hidden>☷</span> {ui.explore.actions.overlays}
             </button>
 
-            {overlayOpen && <OverlayMenu onClose={() => setOverlayOpen(false)} />}
+            {overlayOpen && (
+              <OverlayMenu
+                onClose={() => setOverlayOpen(false)}
+                rightOffset={mobile ? undefined : rightPanelOpen ? 404 : 12}
+              />
+            )}
 
             <div
               className={`absolute z-10 ${mobile ? 'left-2 top-14' : 'top-2'}`}
-              style={mobile ? undefined : { right: selected ? 560 : 168 }}
+              style={mobile ? undefined : { right: rightPanelOpen ? 560 : 168 }}
             >
               <QuizButton module="earth" className="btn btn-sm" />
             </div>
@@ -400,6 +474,8 @@ export default function ExplorePage() {
                 onHelp={() => setHelp(true)}
                 onTour={() => setTourStep(touring ? null : 0)}
                 onJourney={toggleJourney}
+                onVolcanoes={() => setVolcanoPanelOpen(!rightVolcanoOpen)}
+                volcanoesOpen={rightVolcanoOpen}
                 onBorehole={() => setBoreholeModalOpen(true)}
                 onExport={handleExportDiagram}
                 onPresent={handlePresent}
@@ -448,6 +524,23 @@ export default function ExplorePage() {
             className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col shadow-2xl"
           >
             <InfoPanel layer={selected} />
+          </aside>
+        ))}
+
+      {!selected &&
+        rightVolcanoOpen &&
+        !presentationMode &&
+        !(mobile && touring) &&
+        (mobile ? (
+          <Sheet label={selectedVolcano?.name ?? ui.explore.volcanoes.panelTitle}>
+            <VolcanoPanel compact />
+          </Sheet>
+        ) : (
+          <aside
+            aria-label={selectedVolcano?.name ?? ui.explore.volcanoes.panelTitle}
+            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
+          >
+            <VolcanoPanel />
           </aside>
         ))}
 

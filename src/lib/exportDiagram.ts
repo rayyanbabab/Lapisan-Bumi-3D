@@ -1,9 +1,11 @@
-import type { EarthLayer } from '@/content/schema';
+import type { EarthLayer, Volcano } from '@/content/schema';
 import type { ScaleMode } from '@/lib/profile/scale';
 import { fmtAuto } from '@/lib/format';
+import { ui } from '@/content/ui';
 
 export async function exportScientificDiagram(opts: {
   layer: EarthLayer | null;
+  volcano?: Volcano | null;
   scaleMode: ScaleMode;
   viewMode: string;
 }): Promise<boolean> {
@@ -63,7 +65,7 @@ export async function exportScientificDiagram(opts: {
   const scaleText = opts.scaleMode === 'true' ? 'Skala Sebenarnya (1:1 Jari-jari)' : 'Skala Diperbesar (Exaggerated)';
   ctx.fillText(`Mode: ${opts.viewMode.toUpperCase()} · ${scaleText}`, 70, 108);
 
-  // 5. Layer Info Card (if a layer is selected)
+  // 5. Layer or Volcano Info Card (if selected)
   if (opts.layer) {
     const l = opts.layer;
     const cardW = 460;
@@ -102,6 +104,45 @@ export async function exportScientificDiagram(opts: {
       ctx.fillText(label, cardX + 24, rowY);
       ctx.fillStyle = '#f1f5f9';
       ctx.fillText(val, cardX + 220, rowY);
+      rowY += 32;
+    });
+  } else if (opts.volcano) {
+    const v = opts.volcano;
+    const cardW = 490;
+    const cardH = 260;
+    const cardX = 40;
+    const cardY = height - cardH - 50;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(v.name, cardX + 24, cardY + 46);
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '14px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${v.region} · ${ui.explore.volcanoes.types[v.volcanoType]}`, cardX + 24, cardY + 70);
+
+    const rows = [
+      ['Ketinggian Puncak', `+${v.elevationM.toLocaleString('id-ID')} m dpl`],
+      ['Indeks Eksplosivitas', v.veiMax !== null ? `VEI ${v.veiMax} (${v.notableEruptionYear})` : v.notableEruptionYear],
+      ['Sumber Magma', v.hasMantlePlume ? 'Mantle Plume D″ (~2.891 km)' : `Zona Subduksi (~${v.magmaDepthKm} km)`],
+      ['Komposisi', v.magmaComposition],
+    ];
+
+    let rowY = cardY + 110;
+    ctx.font = '14px system-ui, -apple-system, sans-serif';
+    rows.forEach(([label, val]) => {
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(label, cardX + 24, rowY);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillText(val.slice(0, 32), cardX + 205, rowY);
       rowY += 32;
     });
   }

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { ScaleMode } from '@/lib/profile/scale';
 import type { GroupingMode, ViewMode } from '@/lib/profile/shells';
 import { layerById, layerList } from '@/content/layers';
+import { volcanoes, volcanoById } from '@/content/volcanoes';
 import type { Earthquake } from '@/content/earthquakes';
 import type { PlateInfo } from '@/content/plates';
 
@@ -9,6 +10,8 @@ export type OverlayKey =
   | 'atmosphere'
   | 'plates'
   | 'ringOfFire'
+  | 'volcanoes'
+  | 'mantlePlumes'
   | 'earthquakes'
   | 'magnetosphere'
   | 'aurora'
@@ -17,9 +20,21 @@ export type OverlayKey =
   | 'discontinuities'
   | 'markers';
 
+export type CameraTarget = {
+  lat: number;
+  lon: number;
+  dist: number;
+  nonce: number;
+};
+
 export type EarthState = {
   selectedId: string | null;
   hoveredId: string | null;
+  selectedVolcanoId: string | null;
+  hoveredVolcanoId: string | null;
+  volcanoPanelOpen: boolean;
+  xrayMantle: boolean;
+  cameraTarget: CameraTarget | null;
   scaleMode: ScaleMode;
   grouping: GroupingMode;
   view: ViewMode;
@@ -41,6 +56,11 @@ export type EarthState = {
 
   select: (id: string | null) => void;
   hover: (id: string | null) => void;
+  selectVolcano: (id: string | null, opts?: { fly?: boolean; dist?: number }) => void;
+  hoverVolcano: (id: string | null) => void;
+  setVolcanoPanelOpen: (open: boolean) => void;
+  setXrayMantle: (on: boolean) => void;
+  stepVolcano: (dir: 1 | -1) => void;
   setScaleMode: (m: ScaleMode) => void;
   setGrouping: (g: GroupingMode) => void;
   setView: (v: ViewMode) => void;
@@ -79,6 +99,11 @@ function remapSelection(id: string | null, grouping: GroupingMode): string | nul
 export const useEarth = create<EarthState>((set, get) => ({
   selectedId: null,
   hoveredId: null,
+  selectedVolcanoId: null,
+  hoveredVolcanoId: null,
+  volcanoPanelOpen: false,
+  xrayMantle: false,
+  cameraTarget: null,
   scaleMode: 'exaggerated',
   grouping: 'compositional',
   view: 'closed',
@@ -88,6 +113,8 @@ export const useEarth = create<EarthState>((set, get) => ({
     atmosphere: true,
     plates: false,
     ringOfFire: false,
+    volcanoes: true,
+    mantlePlumes: true,
     earthquakes: false,
     magnetosphere: false,
     aurora: false,
@@ -109,8 +136,12 @@ export const useEarth = create<EarthState>((set, get) => ({
 
   select: (id) => {
     const s = get();
-    if (id === s.selectedId) return;
-    const patch: Partial<EarthState> = { selectedId: id, autoRotate: false };
+    if (id === s.selectedId && !s.selectedVolcanoId) return;
+    const patch: Partial<EarthState> = {
+      selectedId: id,
+      autoRotate: false,
+      ...(id ? { selectedVolcanoId: null, volcanoPanelOpen: false, cameraTarget: null } : {}),
+    };
     if (id) {
       const layer = layerById.get(id);
       if (layer && s.view === 'closed' && layer.id !== 'continental-crust' && layer.realm !== 'functional')
@@ -123,6 +154,80 @@ export const useEarth = create<EarthState>((set, get) => ({
     set(patch);
   },
   hover: (id) => get().hoveredId !== id && set({ hoveredId: id }),
+
+  selectVolcano: (id, opts) => {
+    const s = get();
+    const v = id ? volcanoById.get(id) : null;
+    if (!id || !v) {
+      set({ selectedVolcanoId: null });
+      return;
+    }
+    const shouldFly = opts?.fly !== false;
+    const dist = opts?.dist ?? (s.xrayMantle || v.hasMantlePlume ? 2.45 : 2.15);
+    const prevNonce = s.cameraTarget?.nonce ?? 0;
+
+    // Check if current cut wedge/half carved out the volcano's surface site
+    const u = (v.lon + 180) / 360 - 0.49;
+    const ph = u * Math.PI * 2;
+    const th = ((90 - v.lat) * Math.PI) / 180;
+    const x = -Math.cos(ph) * Math.sin(th);
+    const z = Math.sin(ph) * Math.sin(th);
+    const az = Math.abs(Math.atan2(x, z));
+    const cutHalf = s.view === 'closed' ? 0 : s.view === 'wedge' ? (s.cutDeg * Math.PI) / 360 : Math.PI / 2;
+    const isCarvedOut = s.view === 'explode' || (cutHalf > 0 && az < cutHalf + 0.04);
+
+    set({
+      selectedVolcanoId: id,
+      volcanoPanelOpen: true,
+      selectedId: null,
+      selectedEarthquake: null,
+      autoRotate: false,
+      overlays: { ...s.overlays, volcanoes: true },
+      ...(isCarvedOut && !s.xrayMantle ? { view: 'closed' } : {}),
+      ...(shouldFly
+        ? {
+            cameraTarget: {
+              lat: v.lat,
+              lon: v.lon,
+              dist,
+              nonce: prevNonce + 1,
+            },
+          }
+        : {}),
+    });
+  },
+  hoverVolcano: (hoveredVolcanoId) => get().hoveredVolcanoId !== hoveredVolcanoId && set({ hoveredVolcanoId }),
+  setVolcanoPanelOpen: (volcanoPanelOpen) =>
+    set((s) => ({
+      volcanoPanelOpen,
+      ...(volcanoPanelOpen ? { selectedId: null, overlays: { ...s.overlays, volcanoes: true } } : { selectedVolcanoId: null }),
+    })),
+  setXrayMantle: (xrayMantle) =>
+    set((s) => {
+      const v = s.selectedVolcanoId ? volcanoById.get(s.selectedVolcanoId) : null;
+      const prevNonce = s.cameraTarget?.nonce ?? 0;
+      return {
+        xrayMantle,
+        overlays: xrayMantle ? { ...s.overlays, mantlePlumes: true } : s.overlays,
+        ...(v
+          ? {
+              cameraTarget: {
+                lat: Math.max(-75, Math.min(75, v.lat * 0.72)),
+                lon: xrayMantle ? (v.lon > 140 ? v.lon - 38 : v.lon + 38) : v.lon,
+                dist: xrayMantle ? 2.85 : 2.15,
+                nonce: prevNonce + 1,
+              },
+            }
+          : {}),
+      };
+    }),
+  stepVolcano: (dir) => {
+    const s = get();
+    const idx = volcanoes.findIndex((v) => v.id === s.selectedVolcanoId);
+    const nextIdx = idx < 0 ? 0 : (idx + dir + volcanoes.length) % volcanoes.length;
+    s.selectVolcano(volcanoes[nextIdx].id);
+  },
+
   setScaleMode: (scaleMode) => set({ scaleMode }),
   setGrouping: (grouping) => set((s) => ({ grouping, selectedId: remapSelection(s.selectedId, grouping) })),
   setView: (view) => set({ view, autoRotate: false }),
@@ -133,9 +238,14 @@ export const useEarth = create<EarthState>((set, get) => ({
   resetView: () =>
     set((s) => ({
       cameraNonce: s.cameraNonce + 1,
+      cameraTarget: null,
       view: 'closed',
       cutDeg: 90,
       selectedId: null,
+      selectedVolcanoId: null,
+      hoveredVolcanoId: null,
+      volcanoPanelOpen: false,
+      xrayMantle: false,
       depthKm: null,
       hidden: {},
       autoRotate: true,

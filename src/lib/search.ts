@@ -1,4 +1,4 @@
-export type SearchKind = 'layer' | 'formation' | 'term' | 'environment' | 'page';
+export type SearchKind = 'layer' | 'volcano' | 'formation' | 'term' | 'environment' | 'page';
 export type SearchItem = { kind: SearchKind; title: string; subtitle: string; to: string; body?: string };
 export type SearchResult = SearchItem & { score: number };
 

@@ -20,6 +20,7 @@ import { live } from './live';
 import { facePoint, faceNormal, setAnchor } from './EarthScene';
 import { fetchRecentEarthquakes } from '@/lib/earthquakes';
 import type { Earthquake } from '@/content/earthquakes';
+import { Volcanoes } from './Volcanoes';
 
 const outerCut = () => live.list.find((l) => l.kind === 'interior' && l.index === 0 && l.opacity > 0.5)?.cut ?? 0;
 
@@ -450,6 +451,7 @@ export function Overlays() {
   return (
     <>
       <Plates />
+      <Volcanoes />
       <EarthquakesLayer />
       <Aurora />
       <Magnetosphere />
