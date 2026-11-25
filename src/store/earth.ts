@@ -4,6 +4,7 @@ import type { GroupingMode, ViewMode } from '@/lib/profile/shells';
 import { layerById, layerList } from '@/content/layers';
 import { volcanoes, volcanoById } from '@/content/volcanoes';
 import { celestialBodies, celestialBodyById } from '@/content/solarSystem';
+import { satelliteById } from '@/content/satellites';
 import type { Earthquake } from '@/content/earthquakes';
 import type { PlateInfo } from '@/content/plates';
 
@@ -15,6 +16,8 @@ export type OverlayKey =
   | 'mantlePlumes'
   | 'solarSystem'
   | 'orbitLines'
+  | 'satellites'
+  | 'tides'
   | 'earthquakes'
   | 'magnetosphere'
   | 'aurora'
@@ -42,6 +45,14 @@ export type EarthState = {
   solarPanelOpen: boolean;
   orbitPaused: boolean;
   cosmosNonce: number;
+  selectedSatelliteId: string | null;
+  hoveredSatelliteId: string | null;
+  /** Interactive Moon phase override in degrees (0 = New/Solar Eclipse, 180 = Full/Lunar Eclipse), or null for free orbit. */
+  moonPhaseDeg: number | null;
+  seismicMode: boolean;
+  seismicSourceDeg: number;
+  seismicStationDeg: number;
+  seismicPlaying: boolean;
   cameraTarget: CameraTarget | null;
   scaleMode: ScaleMode;
   grouping: GroupingMode;
@@ -74,6 +85,13 @@ export type EarthState = {
   setSolarPanelOpen: (open: boolean) => void;
   setOrbitPaused: (paused: boolean) => void;
   stepCosmos: (dir: 1 | -1) => void;
+  selectSatellite: (id: string | null) => void;
+  hoverSatellite: (id: string | null) => void;
+  setMoonPhaseDeg: (deg: number | null) => void;
+  setSeismicMode: (on: boolean) => void;
+  setSeismicSourceDeg: (deg: number) => void;
+  setSeismicStationDeg: (deg: number) => void;
+  setSeismicPlaying: (playing: boolean) => void;
   setScaleMode: (m: ScaleMode) => void;
   setGrouping: (g: GroupingMode) => void;
   setView: (v: ViewMode) => void;
@@ -121,6 +139,13 @@ export const useEarth = create<EarthState>((set, get) => ({
   solarPanelOpen: false,
   orbitPaused: false,
   cosmosNonce: 0,
+  selectedSatelliteId: null,
+  hoveredSatelliteId: null,
+  moonPhaseDeg: null,
+  seismicMode: false,
+  seismicSourceDeg: 0,
+  seismicStationDeg: 75,
+  seismicPlaying: true,
   cameraTarget: null,
   scaleMode: 'exaggerated',
   grouping: 'compositional',
@@ -135,6 +160,8 @@ export const useEarth = create<EarthState>((set, get) => ({
     mantlePlumes: true,
     solarSystem: true,
     orbitLines: false,
+    satellites: false,
+    tides: false,
     earthquakes: false,
     magnetosphere: false,
     aurora: false,
@@ -265,6 +292,8 @@ export const useEarth = create<EarthState>((set, get) => ({
         selectedId: null,
         selectedVolcanoId: null,
         volcanoPanelOpen: false,
+        selectedSatelliteId: null,
+        seismicMode: false,
         cameraTarget: null,
         autoRotate: true,
         view: 'closed',
@@ -272,13 +301,15 @@ export const useEarth = create<EarthState>((set, get) => ({
       });
       return;
     }
-    if (id !== 'panorama' && !celestialBodyById.has(id)) return;
+    if (id !== 'panorama' && id !== 'earth-moon' && !celestialBodyById.has(id)) return;
     set({
       selectedCosmosId: id,
       solarPanelOpen: true,
       selectedId: null,
       selectedVolcanoId: null,
       volcanoPanelOpen: false,
+      selectedSatelliteId: null,
+      seismicMode: false,
       cameraTarget: null,
       autoRotate: false,
       overlays: { ...s.overlays, solarSystem: true, orbitLines: true },
@@ -302,6 +333,8 @@ export const useEarth = create<EarthState>((set, get) => ({
         selectedId: null,
         selectedVolcanoId: null,
         volcanoPanelOpen: false,
+        selectedSatelliteId: null,
+        seismicMode: false,
         cameraTarget: null,
         autoRotate: false,
         selectedCosmosId: 'panorama',
@@ -316,6 +349,50 @@ export const useEarth = create<EarthState>((set, get) => ({
     const nextIdx = idx < 0 ? 0 : (idx + dir + celestialBodies.length) % celestialBodies.length;
     s.selectCosmos(celestialBodies[nextIdx].id);
   },
+
+  selectSatellite: (id) =>
+    set((s) => {
+      if (!id) return { selectedSatelliteId: null };
+      if (!satelliteById.has(id)) return {};
+      return {
+        selectedSatelliteId: id,
+        selectedId: null,
+        selectedVolcanoId: null,
+        volcanoPanelOpen: false,
+        selectedCosmosId: null,
+        solarPanelOpen: false,
+        seismicMode: false,
+        autoRotate: false,
+        overlays: { ...s.overlays, satellites: true },
+      };
+    }),
+  hoverSatellite: (hoveredSatelliteId) => get().hoveredSatelliteId !== hoveredSatelliteId && set({ hoveredSatelliteId }),
+  setMoonPhaseDeg: (moonPhaseDeg) =>
+    set((s) => ({
+      moonPhaseDeg,
+      overlays: moonPhaseDeg !== null ? { ...s.overlays, solarSystem: true, tides: true } : s.overlays,
+    })),
+  setSeismicMode: (seismicMode) =>
+    set((s) => ({
+      seismicMode,
+      ...(seismicMode
+        ? {
+            view: 'half',
+            autoRotate: false,
+            selectedId: null,
+            selectedVolcanoId: null,
+            volcanoPanelOpen: false,
+            selectedCosmosId: null,
+            solarPanelOpen: false,
+            selectedSatelliteId: null,
+            cameraNonce: s.cameraNonce + 1,
+            cameraTarget: null,
+          }
+        : {}),
+    })),
+  setSeismicSourceDeg: (seismicSourceDeg) => set({ seismicSourceDeg }),
+  setSeismicStationDeg: (seismicStationDeg) => set({ seismicStationDeg }),
+  setSeismicPlaying: (seismicPlaying) => set({ seismicPlaying }),
 
   setScaleMode: (scaleMode) => set({ scaleMode }),
   setGrouping: (grouping) => set((s) => ({ grouping, selectedId: remapSelection(s.selectedId, grouping) })),
@@ -338,6 +415,13 @@ export const useEarth = create<EarthState>((set, get) => ({
       selectedCosmosId: null,
       hoveredCosmosId: null,
       solarPanelOpen: false,
+      selectedSatelliteId: null,
+      hoveredSatelliteId: null,
+      moonPhaseDeg: null,
+      seismicMode: false,
+      seismicSourceDeg: 0,
+      seismicStationDeg: 75,
+      seismicPlaying: true,
       depthKm: null,
       hidden: {},
       autoRotate: true,
@@ -346,7 +430,7 @@ export const useEarth = create<EarthState>((set, get) => ({
       boreholeModalOpen: false,
       selectedEarthquake: null,
       selectedPlate: null,
-      overlays: { ...s.overlays, orbitLines: false },
+      overlays: { ...s.overlays, orbitLines: false, tides: false },
     })),
   stopAutoRotate: () => get().autoRotate && set({ autoRotate: false }),
   setTourStep: (tourStep) => set({ tourStep }),

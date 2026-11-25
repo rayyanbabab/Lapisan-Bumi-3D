@@ -5,6 +5,8 @@ import { environmentNames } from './vocab';
 import { layers } from './layers';
 import { volcanoes } from './volcanoes';
 import { celestialBodies } from './solarSystem';
+import { satellites } from './satellites';
+import { mineralSpecimens } from './minerals';
 import { ui } from './ui';
 
 const pages: SearchItem[] = [
@@ -14,6 +16,8 @@ const pages: SearchItem[] = [
   { kind: 'page', title: ui.nav.formations.label, subtitle: 'Cekungan Sumatra Selatan', to: '/formasi' },
   { kind: 'page', title: ui.nav.sedimentation.label, subtitle: 'Pengisian cekungan, tabung pengendapan, Hjulström', to: '/sedimentasi' },
   { kind: 'page', title: ui.nav.interpret.label, subtitle: 'Mesin interpretasi berbasis aturan', to: '/interpretasi' },
+  { kind: 'page', title: ui.nav.deepTime.label, subtitle: 'Rekonstruksi benua Pangea hingga Nusantara (300 Ma–kini)', to: '/sejarah-bumi' },
+  { kind: 'page', title: ui.nav.minerals.label, subtitle: 'Uji gores Skala Mohs 1–10 & kaca pembesar 3D', to: '/lab-mineral' },
   { kind: 'page', title: ui.nav.glossary.label, subtitle: 'Istilah geosains', to: '/glosarium' },
   { kind: 'page', title: ui.nav.about.label, subtitle: 'Sumber data, kredit, batasan model', to: '/tentang' },
 ];
@@ -47,6 +51,20 @@ export function searchIndex(): SearchItem[] {
       subtitle: `${c.nameEn} · ${c.distanceSunAu > 0 ? `${c.distanceSunAu} AU` : 'Pusat Tata Surya'}`,
       to: `/?benda=${c.id}`,
       body: `${c.summary} ${c.interiorStructure}`,
+    })),
+    ...satellites.map<SearchItem>((sat) => ({
+      kind: 'satellite',
+      title: sat.name,
+      subtitle: `${sat.orbitType} · ${sat.altitudeKm} km`,
+      to: `/?satelit=${sat.id}`,
+      body: `${sat.purpose} ${sat.summary}`,
+    })),
+    ...mineralSpecimens.map<SearchItem>((m) => ({
+      kind: 'mineral',
+      title: m.name,
+      subtitle: `${m.formula} · Skala Mohs ${m.mohsHardness}`,
+      to: `/lab-mineral?spesimen=${m.id}`,
+      body: `${m.summary} ${m.indonesiaExample} ${m.luster}`,
     })),
     ...Object.entries(environmentNames).map<SearchItem>(([id, name]) => ({ kind: 'environment', title: name, subtitle: 'Lingkungan pengendapan', to: `/interpretasi?lingkungan=${id}` })),
     ...extra,

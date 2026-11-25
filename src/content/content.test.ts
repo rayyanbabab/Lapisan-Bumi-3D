@@ -6,7 +6,23 @@ import { tour } from './tour';
 import { scaleMarkers } from './markers';
 import { volcanoes, volcanoById } from './volcanoes';
 import { celestialBodies, celestialBodyById } from './solarSystem';
-import { earthLayerSchema, formationSchema, glossaryEntrySchema, lithologySchema, quizQuestionSchema, sourceSchema, stratColumnSchema, volcanoSchema, celestialBodySchema } from './schema';
+import { satellites, satelliteById } from './satellites';
+import { deepTimeEpochs } from './deepTime';
+import { mineralSpecimens, scratchTools, specimenById } from './minerals';
+import {
+  earthLayerSchema,
+  formationSchema,
+  glossaryEntrySchema,
+  lithologySchema,
+  quizQuestionSchema,
+  sourceSchema,
+  stratColumnSchema,
+  volcanoSchema,
+  celestialBodySchema,
+  satelliteSchema,
+  deepTimeEpochSchema,
+  mineralSpecimenSchema,
+} from './schema';
 import { builtinColumns } from './columns';
 import { formationById, formations } from './formations';
 import { lithologies, lithologyById } from './lithologies';
@@ -105,6 +121,39 @@ describe('learning content', () => {
     for (const id of ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
       expect(celestialBodyById.has(id), id).toBe(true);
     }
+  });
+
+  it('has valid orbital satellites (LEO, MEO, GEO), 7 deep-time epochs, and full Mohs 1-10 minerals', () => {
+    expect(satellites.length).toBe(3);
+    for (const sat of satellites) {
+      const r = satelliteSchema.safeParse(sat);
+      expect(r.success, `${sat.id}: ${r.success ? '' : JSON.stringify(r.error.issues)}`).toBe(true);
+    }
+    expect(satelliteById.has('iss')).toBe(true);
+    expect(satelliteById.has('gps')).toBe(true);
+    expect(satelliteById.has('geo-nusantara')).toBe(true);
+
+    expect(deepTimeEpochs).toHaveLength(7);
+    for (let i = 0; i < deepTimeEpochs.length; i++) {
+      const ep = deepTimeEpochs[i];
+      const r = deepTimeEpochSchema.safeParse(ep);
+      expect(r.success, `${ep.ageMa}Ma: ${r.success ? '' : JSON.stringify(r.error.issues)}`).toBe(true);
+      expect(ep.plates.length).toBeGreaterThanOrEqual(8);
+      if (i > 0) expect(ep.ageMa).toBeLessThan(deepTimeEpochs[i - 1].ageMa);
+    }
+    expect(deepTimeEpochs[deepTimeEpochs.length - 1].ageMa).toBe(0);
+
+    expect(scratchTools.length).toBe(5);
+    expect(mineralSpecimens.length).toBeGreaterThanOrEqual(10);
+    for (const m of mineralSpecimens) {
+      const r = mineralSpecimenSchema.safeParse(m);
+      expect(r.success, `${m.id}: ${r.success ? '' : JSON.stringify(r.error.issues)}`).toBe(true);
+    }
+    const mohsCovered = new Set(mineralSpecimens.filter((m) => m.category === 'mineral').map((m) => m.mohsHardness));
+    for (let mohs = 1; mohs <= 10; mohs++) {
+      expect(mohsCovered.has(mohs), `Mohs ${mohs} present`).toBe(true);
+    }
+    expect(specimenById.has('quartz')).toBe(true);
   });
 });
 

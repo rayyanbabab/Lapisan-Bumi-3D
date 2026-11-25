@@ -13,6 +13,10 @@ type Props = {
   volcanoesOpen?: boolean;
   onSolarSystem?: () => void;
   solarOpen?: boolean;
+  onSatellites?: () => void;
+  satellitesOpen?: boolean;
+  onSeismic?: () => void;
+  seismicOpen?: boolean;
   onBorehole?: () => void;
   onExport?: () => void;
   onPresent?: () => void;
@@ -139,7 +143,24 @@ function IconReset() {
 }
 
 /** Floating Aerospace Control Dock */
-export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpen, onSolarSystem, solarOpen, onBorehole, onExport, onPresent, journeyOn, compact }: Props) {
+export function ActionBar({
+  onHelp,
+  onTour,
+  onJourney,
+  onVolcanoes,
+  volcanoesOpen,
+  onSolarSystem,
+  solarOpen,
+  onSatellites,
+  satellitesOpen,
+  onSeismic,
+  seismicOpen,
+  onBorehole,
+  onExport,
+  onPresent,
+  journeyOn,
+  compact,
+}: Props) {
   const view = useEarth((s) => s.view);
   const cutDeg = useEarth((s) => s.cutDeg);
   const scaleMode = useEarth((s) => s.scaleMode);
@@ -245,9 +266,31 @@ export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpe
             className="btn btn-sm shrink-0"
             aria-pressed={solarOpen}
             onClick={onSolarSystem}
-            title="Jelajahi Tata Surya & Antariksa di sekitar Bumi"
+            title="Jelajahi Tata Surya, Fase Bulan & Gerhana"
           >
             <IconCosmos /> <span>{A.solarSystem}</span>
+          </button>
+        )}
+
+        {onSatellites && (
+          <button
+            className="btn btn-sm shrink-0"
+            aria-pressed={satellitesOpen}
+            onClick={onSatellites}
+            title="Satelit Orbit (ISS, GPS, GEO) & Sabuk Radiasi Van Allen"
+          >
+            <span>{A.satellites}</span>
+          </button>
+        )}
+
+        {onSeismic && (
+          <button
+            className="btn btn-sm shrink-0"
+            aria-pressed={seismicOpen}
+            onClick={onSeismic}
+            title="Simulator Gelombang Seismik P/S & Seismograf Virtual 3D"
+          >
+            <span>{A.seismic}</span>
           </button>
         )}
 
@@ -259,7 +302,7 @@ export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpe
             onClick={onBorehole}
             title="Seberapa Jauh Manusia Pernah Mengebor? (Komparasi Kola vs Bumi)"
           >
-            <IconDrill /> <span>Batas Bor (Kola)</span>
+            <IconDrill /> <span>Batas Bor</span>
           </button>
         )}
 

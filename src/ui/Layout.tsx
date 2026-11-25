@@ -26,10 +26,10 @@ export function Layout({ children }: { children: ReactNode }) {
   }, []);
 
   const link = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors ${
+    `flex min-h-9 items-center whitespace-nowrap rounded-md px-2.5 text-[13px] font-medium transition-colors ${
       isActive
-        ? 'bg-panel-2 text-ink font-semibold'
-        : 'text-muted hover:bg-panel-2 hover:text-ink'
+        ? 'bg-panel2 text-ink font-semibold'
+        : 'text-muted hover:bg-panel2 hover:text-ink'
     }`;
 
   return (

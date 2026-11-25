@@ -26,6 +26,8 @@ export const routes: RouteDef[] = [
     Component: lazy(() => import('@/pages/sedimentation/SedimentationPage')),
   },
   { path: '/interpretasi', ...ui.nav.interpret, Component: lazy(() => import('@/pages/interpret/InterpretPage')) },
+  { path: '/sejarah-bumi', ...ui.nav.deepTime, Component: lazy(() => import('@/pages/deepTime/DeepTimePage')) },
+  { path: '/lab-mineral', ...ui.nav.minerals, Component: lazy(() => import('@/pages/minerals/MineralLabPage')) },
   { path: '/glosarium', ...ui.nav.glossary, Component: lazy(() => import('@/pages/glossary/GlossaryPage')) },
   { path: '/tentang', ...ui.nav.about, Component: lazy(() => import('@/pages/about/AboutPage')) },
 ];

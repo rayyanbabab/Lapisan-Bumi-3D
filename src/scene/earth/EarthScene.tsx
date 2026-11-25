@@ -6,6 +6,7 @@ import { ToneMappingMode } from 'postprocessing';
 import { MathUtils, Raycaster, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { layers, discontinuities } from '@/content/layers';
 import { celestialBodyById, getEclipticFrame, MOON_ORBIT_SCENE_R } from '@/content/solarSystem';
+import { moonOrbitAngleFromPhaseDeg } from '@/lib/cosmos/eclipse';
 import { displayRadius } from '@/lib/profile/scale';
 import { pickShell, shellTargets, type ShellTarget, type Vec3 } from '@/lib/profile/shells';
 import { useEarth, type EarthState } from '@/store/earth';
@@ -130,16 +131,16 @@ const dirFrom = (azDeg: number, elDeg: number) => {
   return new Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 };
 
-function fallbackBodyPos(id: string): Vector3 {
+function fallbackBodyPos(id: string, moonPhaseDeg: number | null): Vector3 {
   const cached = live.cosmosPos.get(id);
-  if (cached) return cached.clone();
+  if (cached && !(id === 'moon' && moonPhaseDeg !== null)) return cached.clone();
   const f = getEclipticFrame(live.sun);
   if (id === 'sun') return f.sunPos.clone();
   if (id === 'earth') return new Vector3(0, 0, 0);
   const b = celestialBodyById.get(id);
   if (!b) return new Vector3(0, 0, 0);
   if (id === 'moon') {
-    const a = b.initialPhaseRad;
+    const a = moonPhaseDeg !== null ? moonOrbitAngleFromPhaseDeg(moonPhaseDeg) : b.initialPhaseRad;
     return new Vector3()
       .addScaledVector(f.eZ, Math.cos(a) * MOON_ORBIT_SCENE_R)
       .addScaledVector(f.eX, Math.sin(a) * MOON_ORBIT_SCENE_R)
@@ -166,9 +167,19 @@ function computePose(s: EarthState, aspect: number) {
       const camPos = center.clone().addScaledVector(f.eY, 44).addScaledVector(f.eZ, 78).addScaledVector(f.eX, 34);
       return { pos: camPos, target: center };
     }
+    if (s.selectedCosmosId === 'earth-moon') {
+      // Side-oblique framing capturing BOTH Earth (0,0,0) and Moon along the Sun-Earth axis in open center viewport
+      const targetMid = f.eZ.clone().multiplyScalar(-1.55);
+      const camPos = targetMid
+        .clone()
+        .addScaledVector(f.eX, 11.4 * fit)
+        .addScaledVector(f.eY, 4.6 * fit)
+        .addScaledVector(f.eZ, 1.8 * fit);
+      return { pos: camPos, target: targetMid };
+    }
     const b = celestialBodyById.get(s.selectedCosmosId);
     if (b) {
-      const bPos = fallbackBodyPos(b.id);
+      const bPos = fallbackBodyPos(b.id, s.moonPhaseDeg);
       const sunDir = b.id === 'sun' ? live.sun.clone().negate() : f.sunPos.clone().sub(bPos).normalize();
       // View from sunlit oblique 3/4 gibbous angle
       const side = sunDir
@@ -181,7 +192,11 @@ function computePose(s: EarthState, aspect: number) {
     }
   }
 
-  if (s.view === 'wedge' || s.view === 'half') {
+  if (s.seismicMode && s.view === 'half') {
+    dir = dirFrom(6, 5);
+    dist = 3.55;
+    target.set(0, 0, 0);
+  } else if (s.view === 'wedge' || s.view === 'half') {
     dir = s.view === 'wedge' ? dirFrom(22, 13) : dirFrom(16, 12);
     dist = s.overlays.atmosphere ? (s.scaleMode === 'exaggerated' ? 4.5 : 3.9) : 3.7;
     target.set(0, -0.12, 0);
@@ -204,7 +219,11 @@ function computePose(s: EarthState, aspect: number) {
       dist = Math.min(dist, 3.0 + rTop * 0.9);
     }
   }
-  if (s.overlays.magnetosphere && dist < 7 && s.view !== 'explode' && !sel) dist = 7;
+  if (s.overlays.magnetosphere && dist < 7 && s.view !== 'explode' && !sel && !s.seismicMode) dist = 7;
+  if (s.overlays.satellites && dist < 6.8 && s.view !== 'explode' && !sel && !s.cameraTarget && !s.seismicMode) {
+    dist = 7.2;
+    dir = dirFrom(28, 22);
+  }
   if (s.depthKm !== null && s.depthKm > 700) dist = Math.max(dist, displayRadius(s.depthKm, s.scaleMode) * 2.9);
   if (s.cameraTarget && !s.selectedId && s.view !== 'explode') {
     dir = latLonToVector3(s.cameraTarget.lat, s.cameraTarget.lon, 1.0, new Vector3()).normalize();
@@ -225,9 +244,22 @@ function CameraRig() {
   const cosmosNonce = useEarth((s) => s.cosmosNonce);
   const targetNonce = useEarth((s) => s.cameraTarget?.nonce ?? 0);
   const magnet = useEarth((s) => s.overlays.magnetosphere);
+  const satOn = useEarth((s) => s.overlays.satellites);
+  const seismicMode = useEarth((s) => s.seismicMode);
+  const moonPhaseDeg = useEarth((s) => s.moonPhaseDeg);
+  const selectedSatelliteId = useEarth((s) => s.selectedSatelliteId);
   const far = useEarth((s) => (s.depthKm ?? 0) > 700);
   const journeyOn = useEarth((s) => s.depthKm !== null);
-  const rightOpen = useEarth((s) => !!s.selectedId || s.volcanoPanelOpen || !!s.selectedVolcanoId || s.solarPanelOpen || !!s.selectedCosmosId);
+  const rightOpen = useEarth(
+    (s) =>
+      !!s.selectedId ||
+      s.volcanoPanelOpen ||
+      !!s.selectedVolcanoId ||
+      s.solarPanelOpen ||
+      !!s.selectedCosmosId ||
+      !!s.selectedSatelliteId ||
+      s.seismicMode,
+  );
   const first = useRef(true);
   const trackedPos = useRef(new Vector3());
 
@@ -243,7 +275,7 @@ function CameraRig() {
     const offset = journeyOn && wide ? -pos.distanceTo(target) * 0.16 : rightOpen && wide ? pos.distanceTo(target) * 0.1 : 0;
     void c.setFocalOffset(offset, 0, 0, animate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedId, selectedCosmosId, scaleMode, nonce, cosmosNonce, targetNonce, magnet, far, journeyOn, rightOpen, size.width < size.height]);
+  }, [view, selectedId, selectedCosmosId, scaleMode, nonce, cosmosNonce, targetNonce, magnet, satOn, seismicMode, moonPhaseDeg, selectedSatelliteId, far, journeyOn, rightOpen, size.width < size.height]);
 
   useEffect(() => {
     const c = controls.current;
@@ -286,7 +318,7 @@ function CameraRig() {
 
 const toVec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
-function extractUserData(obj: Object3D | null, key: 'volcanoId' | 'bodyId'): string | null {
+function extractUserData(obj: Object3D | null, key: 'volcanoId' | 'bodyId' | 'satelliteId'): string | null {
   let cur: Object3D | null = obj;
   while (cur) {
     if (typeof cur.userData?.[key] === 'string') return cur.userData[key];
@@ -322,8 +354,21 @@ function Picker() {
           }
         }
       }
+      let satelliteId: string | null = null;
+      if (!volcanoId && live.satelliteRoot && live.satelliteRoot.visible) {
+        const hits = ray.intersectObject(live.satelliteRoot, true);
+        for (const h of hits) {
+          if (!h.object.visible) continue;
+          if (shellHit && h.distance > shellHit.t) continue;
+          const id = extractUserData(h.object, 'satelliteId');
+          if (id) {
+            satelliteId = id;
+            break;
+          }
+        }
+      }
       let bodyId: string | null = null;
-      if (!volcanoId && live.cosmosRoot) {
+      if (!volcanoId && !satelliteId && live.cosmosRoot) {
         const hits = ray.intersectObject(live.cosmosRoot, true);
         for (const h of hits) {
           if (!h.object.visible) continue;
@@ -335,25 +380,33 @@ function Picker() {
           }
         }
       }
-      return { shellHit, volcanoId, bodyId };
+      return { shellHit, volcanoId, satelliteId, bodyId };
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || e.buttons !== 0) return;
-      const { shellHit, volcanoId, bodyId } = pick(e);
+      const { shellHit, volcanoId, satelliteId, bodyId } = pick(e);
       if (volcanoId) {
         useEarth.getState().hoverVolcano(volcanoId);
+        useEarth.getState().hoverSatellite(null);
+        useEarth.getState().hoverCosmos(null);
+        useEarth.getState().hover(null);
+      } else if (satelliteId) {
+        useEarth.getState().hoverSatellite(satelliteId);
+        useEarth.getState().hoverVolcano(null);
         useEarth.getState().hoverCosmos(null);
         useEarth.getState().hover(null);
       } else if (bodyId) {
         useEarth.getState().hoverCosmos(bodyId);
+        useEarth.getState().hoverSatellite(null);
         useEarth.getState().hoverVolcano(null);
         useEarth.getState().hover(null);
       } else {
         useEarth.getState().hoverVolcano(null);
+        useEarth.getState().hoverSatellite(null);
         useEarth.getState().hoverCosmos(null);
         useEarth.getState().hover(shellHit?.id ?? null);
       }
-      el.style.cursor = volcanoId || bodyId || shellHit ? 'pointer' : 'grab';
+      el.style.cursor = volcanoId || satelliteId || bodyId || shellHit ? 'pointer' : 'grab';
       const tip = overlayEls.tooltip;
       if (tip) {
         const r = el.getBoundingClientRect();
@@ -367,9 +420,11 @@ function Picker() {
       const quick = performance.now() - down.t < 600;
       down = null;
       if (moved > 6 || !quick) return;
-      const { shellHit, volcanoId, bodyId } = pick(e);
+      const { shellHit, volcanoId, satelliteId, bodyId } = pick(e);
       if (volcanoId) {
         useEarth.getState().selectVolcano(volcanoId);
+      } else if (satelliteId) {
+        useEarth.getState().selectSatellite(satelliteId);
       } else if (bodyId) {
         useEarth.getState().selectCosmos(bodyId);
       } else {
@@ -379,6 +434,7 @@ function Picker() {
     const onLeave = () => {
       useEarth.getState().hover(null);
       useEarth.getState().hoverVolcano(null);
+      useEarth.getState().hoverSatellite(null);
       useEarth.getState().hoverCosmos(null);
     };
     el.addEventListener('pointermove', onMove);

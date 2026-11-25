@@ -7,6 +7,8 @@ const routes: [string, RegExp][] = [
   ['#/formasi', /Formasi/],
   ['#/sedimentasi', /Simulasi Sedimentasi/],
   ['#/interpretasi', /Lingkungan Pengendapan/],
+  ['#/sejarah-bumi', /Sejarah Bumi/],
+  ['#/lab-mineral', /Laboratorium Mineral/],
   ['#/glosarium', /Glosarium/],
   ['#/tentang', /Tentang/],
 ];
@@ -95,4 +97,34 @@ test('formations link to their column', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Gumai');
   await page.getByRole('link', { name: /lihat di kolom/i }).or(page.getByRole('button', { name: /lihat di kolom/i })).first().click();
   await expect(page).toHaveURL(/kolom/);
+});
+
+test('explore: satellites card, solar eclipse & seismic virtual seismograph open cleanly', async ({ page }) => {
+  await page.goto('./#/');
+  await page.getByRole('button', { name: /Satelit/ }).click();
+  await expect(page.getByText(/Stasiun Antariksa Internasional/)).toBeVisible();
+  await expect(page.getByText(/Sabuk Radiasi Van Allen/)).toBeVisible();
+
+  await page.getByRole('button', { name: /Tata Surya/ }).click();
+  await expect(page.getByText(/Simulator Fase Bulan/)).toBeVisible();
+  await page.getByRole('button', { name: /Gerhana Matahari/ }).click();
+  await expect(page.getByText(/Umbra Bulan jatuh di Bumi/)).toBeVisible();
+
+  await page.getByRole('button', { name: /Seismik 3D/ }).click();
+  await expect(page.getByText(/Rekaman Seismograf Virtual/)).toBeVisible();
+  await page.getByRole('button', { name: /Stasiun C \(120°/ }).click();
+  await expect(page.getByText(/terbias oleh Inti Luar cair/)).toBeVisible();
+});
+
+test('deep time & mineral lab interactive controls work', async ({ page }) => {
+  await page.goto('./#/sejarah-bumi');
+  await page.getByRole('button', { name: /66 Ma/ }).click();
+  await expect(page.getByRole('heading', { name: /Chicxulub/ })).toBeVisible();
+
+  await page.goto('./#/lab-mineral');
+  await page.getByRole('button', { name: /Talk \(Talc\)/ }).click();
+  await page.getByRole('button', { name: /Kuku Jari Manusia/ }).click();
+  await expect(page.getByText(/TERGORES!/)).toBeVisible();
+  await page.getByRole('button', { name: '25×' }).click();
+  await expect(page.getByText(/Pengamatan Mikro \(25×\)/)).toBeVisible();
 });

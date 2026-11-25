@@ -447,11 +447,16 @@ function Magnetosphere() {
   );
 }
 
+import { Satellites } from './Satellites';
+import { SeismicWaves } from './SeismicWaves';
+
 export function Overlays() {
   return (
     <>
       <Plates />
       <Volcanoes />
+      <Satellites />
+      <SeismicWaves />
       <EarthquakesLayer />
       <Aurora />
       <Magnetosphere />

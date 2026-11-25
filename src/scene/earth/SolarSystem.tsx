@@ -22,6 +22,7 @@ import {
   Vector3,
 } from 'three';
 import { celestialBodies, getEclipticFrame, MOON_ORBIT_SCENE_R } from '@/content/solarSystem';
+import { analyzeMoonPhase, moonOrbitAngleFromPhaseDeg, phaseDegFromMoonOrbitAngle } from '@/lib/cosmos/eclipse';
 import { useEarth } from '@/store/earth';
 import { NOISE } from './shaders';
 import { live, prefersReducedMotion } from './live';
@@ -129,11 +130,11 @@ void main() {
 }
 `;
 
-/** Unified procedural surface + true radial solar illumination shader for all 7 non-Earth worlds + Moon. */
+/** Unified procedural surface + true radial solar illumination + Moon eclipse copper-red umbra shader. */
 const PLANET_FRAG = /* glsl */ `
 uniform int uKind; // 0:rocky/moon, 1:venus, 2:mars, 3:jupiter, 4:saturn, 5:uranus, 6:neptune
 uniform vec3 uSunPos;
-uniform float uTime, uHighlight;
+uniform float uTime, uHighlight, uLunarEclipse;
 varying vec3 vObj;
 varying vec3 vNormalW;
 varying vec3 vWorld;
@@ -204,9 +205,72 @@ void main() {
 
   float day = smoothstep(-0.06, sharpness, ndl);
   vec3 col = albedo * (0.04 + 1.18 * day);
+  if (uKind == 0 && uLunarEclipse > 0.01) {
+    // Copper-red Blood Moon refraction through Earth's atmosphere into umbra cone
+    vec3 bloodCol = albedo * vec3(1.12, 0.28, 0.12) * 0.65;
+    col = mix(col, bloodCol, clamp(uLunarEclipse * day, 0.0, 0.94));
+  }
   col += rimCol * fres * (0.18 + 0.82 * day);
   col += albedo * 0.35 * uHighlight;
   gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const TIDAL_VERT = /* glsl */ `
+uniform vec3 uMoonDir;
+uniform vec3 uSunDir;
+varying vec3 vNormalW;
+varying vec3 vWorld;
+varying float vTide;
+void main() {
+  vec3 N = normalize(position);
+  float p2Moon = 1.5 * pow(dot(N, normalize(uMoonDir)), 2.0) - 0.5;
+  float p2Sun  = 1.5 * pow(dot(N, normalize(uSunDir)), 2.0) - 0.5;
+  float tide = 0.69 * p2Moon + 0.31 * p2Sun;
+  vTide = tide;
+  vec3 displaced = N * (1.032 + tide * 0.072);
+  vNormalW = normalize((modelMatrix * vec4(N, 0.0)).xyz);
+  vec4 w = modelMatrix * vec4(displaced, 1.0);
+  vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
+
+const TIDAL_FRAG = /* glsl */ `
+varying vec3 vNormalW;
+varying vec3 vWorld;
+varying float vTide;
+void main() {
+  vec3 V = normalize(cameraPosition - vWorld);
+  float rim = pow(1.0 - max(dot(normalize(vNormalW), V), 0.0), 1.8);
+  float crest = smoothstep(0.05, 0.85, vTide);
+  vec3 lowCol = vec3(0.08, 0.35, 0.62);
+  vec3 highCol = vec3(0.22, 0.78, 0.98);
+  vec3 col = mix(lowCol, highCol, crest);
+  float alpha = mix(0.07, 0.42, crest) + rim * (0.12 + 0.25 * crest);
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.65));
+}
+`;
+
+const ECLIPSE_SPOT_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const ECLIPSE_SPOT_FRAG = /* glsl */ `
+uniform float uStrength;
+varying vec2 vUv;
+void main() {
+  float d = length(vUv - 0.5) * 2.0;
+  float umbra = 1.0 - smoothstep(0.18, 0.42, d);
+  float penumbra = 1.0 - smoothstep(0.32, 1.0, d);
+  vec3 col = mix(vec3(0.18, 0.08, 0.02), vec3(0.01, 0.01, 0.02), umbra);
+  float alpha = (penumbra * 0.58 + umbra * 0.42) * uStrength;
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
 }
 `;
 
@@ -287,12 +351,15 @@ const KIND_MAP: Record<string, number> = {
 
 export function SolarSystem() {
   const showSolar = useEarth((s) => s.overlays.solarSystem);
+  const showTides = useEarth((s) => s.overlays.tides);
+  const moonPhaseDeg = useEarth((s) => s.moonPhaseDeg);
   const view = useEarth((s) => s.view);
   const reduced = useMemo(prefersReducedMotion, []);
 
   const cosmosRootRef = useRef<Group>(null);
   const bodyRefs = useRef<Map<string, Group>>(new Map());
   const spinRefs = useRef<Map<string, Mesh>>(new Map());
+  const solarSpotRef = useRef<Mesh>(null);
   const simTimeRef = useRef(0);
 
   // Orthonormal ecliptic plane matching Earth's natural axial obliquity relative to `live.sun`
@@ -307,7 +374,23 @@ export function SolarSystem() {
   }, [showSolar]);
 
   // Pre-build shared high-res sphere, sky dome, and rings
-  const { skyGeo, skyMat, sphereGeo, ringSaturnGeo, ringUranusGeo, sunMat, coronaMat, planetMats, saturnRingMat, uranusRingMat, orbitMat } =
+  const {
+    skyGeo,
+    skyMat,
+    sphereGeo,
+    ringSaturnGeo,
+    ringUranusGeo,
+    sunMat,
+    coronaMat,
+    planetMats,
+    saturnRingMat,
+    uranusRingMat,
+    orbitMat,
+    tidalMat,
+    solarSpotMat,
+    solarSpotPos,
+    solarSpotQuat,
+  } =
     useMemo(() => {
       const skyG = new SphereGeometry(360, 48, 32);
       const skyM = new ShaderMaterial({
@@ -358,6 +441,7 @@ export function SolarSystem() {
               uSunPos: { value: frame.sunPos },
               uTime: { value: 0 },
               uHighlight: { value: 0 },
+              uLunarEclipse: { value: 0 },
             },
           }),
         );
@@ -402,6 +486,31 @@ export function SolarSystem() {
         depthWrite: false,
       });
 
+      const tidM = new ShaderMaterial({
+        vertexShader: TIDAL_VERT,
+        fragmentShader: TIDAL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        uniforms: {
+          uMoonDir: { value: new Vector3(1, 0, 0) },
+          uSunDir: { value: live.sun.clone().normalize() },
+        },
+      });
+
+      const spotM = new ShaderMaterial({
+        vertexShader: ECLIPSE_SPOT_VERT,
+        fragmentShader: ECLIPSE_SPOT_FRAG,
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uStrength: { value: 0 },
+        },
+      });
+
+      const spotPos = live.sun.clone().normalize().multiplyScalar(1.012);
+      const spotQuat = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), live.sun.clone().normalize());
+
       return {
         skyGeo: skyG,
         skyMat: skyM,
@@ -414,6 +523,10 @@ export function SolarSystem() {
         saturnRingMat: satRM,
         uranusRingMat: uraRM,
         orbitMat: orbM,
+        tidalMat: tidM,
+        solarSpotMat: spotM,
+        solarSpotPos: spotPos,
+        solarSpotQuat: spotQuat,
       };
     }, [frame.sunPos]);
 
@@ -430,8 +543,24 @@ export function SolarSystem() {
       saturnRingMat.dispose();
       uranusRingMat.dispose();
       orbitMat.dispose();
+      tidalMat.dispose();
+      solarSpotMat.dispose();
     };
-  }, [skyGeo, skyMat, sphereGeo, ringSaturnGeo, ringUranusGeo, sunMat, coronaMat, planetMats, saturnRingMat, uranusRingMat, orbitMat]);
+  }, [
+    skyGeo,
+    skyMat,
+    sphereGeo,
+    ringSaturnGeo,
+    ringUranusGeo,
+    sunMat,
+    coronaMat,
+    planetMats,
+    saturnRingMat,
+    uranusRingMat,
+    orbitMat,
+    tidalMat,
+    solarSpotMat,
+  ]);
 
   // Build Heliocentric & Moon orbit line primitives
   const { eclipticQuat, orbitGeos, moonOrbitObj } = useMemo(() => {
@@ -521,9 +650,15 @@ export function SolarSystem() {
       const grp = bodyRefs.current.get(b.id);
       if (!grp) continue;
 
-      const angle = b.initialPhaseRad + t * b.orbitSpeed;
+      const angle =
+        b.id === 'moon' && s.moonPhaseDeg !== null
+          ? moonOrbitAngleFromPhaseDeg(s.moonPhaseDeg)
+          : b.initialPhaseRad + t * b.orbitSpeed;
       if (b.id === 'moon') {
-        // Moon orbits around Earth (0,0,0) on a 5.14-degree inclined plane
+        const effPhaseDeg = s.moonPhaseDeg !== null ? s.moonPhaseDeg : phaseDegFromMoonOrbitAngle(angle);
+        const eclipseInfo = analyzeMoonPhase(effPhaseDeg);
+
+        // Moon orbits around Earth (0,0,0); nodes align at 0 deg & 180 deg when sin(angle) === 0
         const mx = Math.cos(angle) * MOON_ORBIT_SCENE_R;
         const mz = Math.sin(angle) * MOON_ORBIT_SCENE_R;
         const my = Math.sin(angle * 1.0) * (MOON_ORBIT_SCENE_R * 0.09); // ~5.14 deg inclination
@@ -533,6 +668,17 @@ export function SolarSystem() {
           .addScaledVector(frame.eX, mz)
           .addScaledVector(frame.eY, my);
         grp.position.copy(tmpVec);
+
+        if (mat) {
+          mat.uniforms.uLunarEclipse.value = eclipseInfo.lunarEclipseStrength;
+        }
+        (tidalMat.uniforms.uMoonDir.value as Vector3).copy(tmpVec).normalize();
+        if (solarSpotRef.current) {
+          solarSpotRef.current.visible = eclipseInfo.solarEclipseStrength > 0.04;
+          solarSpotMat.uniforms.uStrength.value = eclipseInfo.solarEclipseStrength;
+          const spotScale = 0.42 + eclipseInfo.solarEclipseStrength * 0.22;
+          solarSpotRef.current.scale.set(spotScale, spotScale, 1);
+        }
       } else {
         // Planets orbit Sun `frame.sunPos` in the ecliptic plane [eX, eZ]
         tmpVec
@@ -692,6 +838,17 @@ export function SolarSystem() {
             <primitive object={moonOrbitObj} />
           </group>
         </group>
+
+        {/* Solar Eclipse Umbra Shadow Spot projected on Earth's sunlit hemisphere */}
+        <mesh ref={solarSpotRef} position={solarSpotPos} quaternion={solarSpotQuat} visible={false} renderOrder={4}>
+          <circleGeometry args={[1, 32]} />
+          <primitive object={solarSpotMat} attach="material" />
+        </mesh>
+
+        {/* 3D Ocean Tidal Bulge Ellipsoid responding to Moon & Sun vector potential */}
+        {(showTides || moonPhaseDeg !== null) && view === 'closed' && (
+          <mesh geometry={sphereGeo} material={tidalMat} raycast={() => null} renderOrder={3} />
+        )}
       </group>
     </>
   );

@@ -326,7 +326,7 @@ export function Volcanoes() {
     plumeMatSubduction.uniforms.uTime.value = t;
     plumeMatHighlight.uniforms.uTime.value = t;
 
-    const plumeVis = s.overlays.mantlePlumes && !isExplode;
+    const plumeVis = s.overlays.mantlePlumes && !isExplode && !s.seismicMode;
     const plumeOpacityTarget = s.xrayMantle || cut > 0.05 ? 0.95 : 0;
     plumeMatHotspot.uniforms.uOpacity.value = plumeVis ? plumeOpacityTarget : 0;
     plumeMatSubduction.uniforms.uOpacity.value = plumeVis ? plumeOpacityTarget * 0.85 : 0;

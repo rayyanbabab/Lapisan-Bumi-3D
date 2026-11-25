@@ -258,3 +258,65 @@ export const celestialBodySchema = z.object({
 });
 export type CelestialBody = z.infer<typeof celestialBodySchema>;
 export type CelestialCategory = (typeof CELESTIAL_CATEGORIES)[number];
+
+export const satelliteSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  name: z.string().min(2),
+  orbitType: z.enum(['LEO', 'MEO', 'GEO']),
+  altitudeKm: z.number().positive(),
+  inclinationDeg: z.number().min(0).max(180),
+  periodMinutes: z.number().positive(),
+  velocityKmS: z.number().positive(),
+  purpose: z.string().min(10),
+  summary: z.string().min(30),
+  sources: z.array(sourceSchema).min(1),
+  verified: z.boolean(),
+});
+export type SatelliteInfo = z.infer<typeof satelliteSchema>;
+
+export const deepTimePlatePoseSchema = z.object({
+  plateId: z.string().min(2),
+  name: z.string().min(2),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  rotDeg: z.number(),
+  scale: z.number().positive(),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+});
+export type DeepTimePlatePose = z.infer<typeof deepTimePlatePoseSchema>;
+
+export const deepTimeEpochSchema = z.object({
+  ageMa: z.number().min(0),
+  name: z.string().min(2),
+  era: z.string().min(2),
+  title: z.string().min(5),
+  co2PpmApprox: z.string().min(1),
+  summary: z.string().min(30),
+  nusantaraNote: z.string().min(20),
+  impactEvent: z.string().optional(),
+  plates: z.array(deepTimePlatePoseSchema).min(5),
+  sources: z.array(sourceSchema).min(1),
+  verified: z.boolean(),
+});
+export type DeepTimeEpoch = z.infer<typeof deepTimeEpochSchema>;
+
+export const mineralSpecimenSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  name: z.string().min(2),
+  nameEn: z.string().min(2),
+  formula: z.string().min(1),
+  category: z.enum(['mineral', 'rock']),
+  rockFamily: z.enum(['igneous', 'sedimentary', 'metamorphic']).optional(),
+  mohsHardness: z.number().min(1).max(10),
+  crystalShape: z.enum(['hexprism', 'cube', 'rhombohedron', 'octahedron', 'cluster', 'rock-cylinder', 'layered-block']),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  luster: z.string().min(2),
+  streak: z.string().min(2),
+  cleavage: z.string().min(2),
+  microDetailNote: z.string().min(20),
+  summary: z.string().min(30),
+  indonesiaExample: z.string().min(10),
+  sources: z.array(sourceSchema).min(1),
+  verified: z.boolean(),
+});
+export type MineralSpecimen = z.infer<typeof mineralSpecimenSchema>;

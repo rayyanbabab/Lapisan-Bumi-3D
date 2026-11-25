@@ -127,5 +127,22 @@ export const refs = {
     year: 2024,
     url: 'https://science.nasa.gov/solar-system/',
   },
+  nasaVanAllen: {
+    title: 'Van Allen Probes & Earth Orbiting Satellites Fact Sheet',
+    author: 'NASA Goddard Space Flight Center',
+    year: 2023,
+    url: 'https://science.nasa.gov/mission/van-allen-probes/',
+  },
+  scotese: {
+    title: 'PALEOMAP Paleogeographic Atlas: Plate Tectonic Reconstructions (300 Ma to Present)',
+    author: 'Scotese, C. R.',
+    year: 2021,
+    url: 'https://www.earthbyte.org/paleomap-paleoatlas-for-gplates/',
+  },
+  kleinMineralogy: {
+    title: 'Manual of Mineral Science (edisi ke-23)',
+    author: 'Klein, C. & Dutrow, B.',
+    year: 2007,
+  },
   spec: { title: 'Ringkasan konten ilmiah proyek (BUMILAPIS.md Bagian 3)', year: 2026 },
 } satisfies Record<string, Source>;

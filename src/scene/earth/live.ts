@@ -16,6 +16,8 @@ export const live = {
   volcanoRoot: null as Object3D | null,
   /** Root group of clickable 3D solar system bodies (Moon, Sun, Planets). */
   cosmosRoot: null as Object3D | null,
+  /** Root group of clickable 3D orbital satellites (ISS, GPS, GEO). */
+  satelliteRoot: null as Object3D | null,
   /** Real-time world position of every celestial body for smooth camera tracking. */
   cosmosPos: new Map<string, Vector3>(),
 };

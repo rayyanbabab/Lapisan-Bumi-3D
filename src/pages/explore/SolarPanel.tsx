@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { celestialBodies, celestialBodyById } from '@/content/solarSystem';
 import type { CelestialBody } from '@/content/schema';
+import { MOON_PHASE_PRESETS, analyzeMoonPhase } from '@/lib/cosmos/eclipse';
 import { ui } from '@/content/ui';
 import { useEarth } from '@/store/earth';
+import { SliderField } from '@/ui/SliderField';
 import { Tabs } from '@/ui/Tabs';
 import { RichText } from '@/ui/RichText';
 import { SourceList } from '@/ui/SourceList';
@@ -23,6 +25,97 @@ function CosmosBadge({ body }: { body: CelestialBody }) {
         />
       )}
     </span>
+  );
+}
+
+function EclipseTideWidget() {
+  const moonPhaseDeg = useEarth((s) => s.moonPhaseDeg);
+  const setMoonPhaseDeg = useEarth((s) => s.setMoonPhaseDeg);
+  const showTides = useEarth((s) => s.overlays.tides);
+  const toggleOverlay = useEarth((s) => s.toggleOverlay);
+  const selectCosmos = useEarth((s) => s.selectCosmos);
+
+  const deg = moonPhaseDeg ?? 180;
+  const info = analyzeMoonPhase(deg);
+
+  return (
+    <div className="space-y-2.5 border-b border-line bg-panel2/60 px-4 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="label text-accent">{C.eclipseSectionTitle}</span>
+        <div className="flex gap-1">
+          <button
+            className="btn btn-sm text-[11px]"
+            aria-pressed={showTides}
+            onClick={() => toggleOverlay('tides')}
+          >
+            {C.tideBulgeLabel}
+          </button>
+          {moonPhaseDeg !== null && (
+            <button
+              className="btn btn-sm text-[11px]"
+              onClick={() => setMoonPhaseDeg(null)}
+            >
+              {C.autoOrbitBtn}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <SliderField
+        label={C.moonAngleLabel}
+        value={Math.round(deg)}
+        min={0}
+        max={360}
+        step={1}
+        unit="°"
+        onChange={(v) => {
+          setMoonPhaseDeg(v);
+        }}
+      />
+
+      <div className="grid grid-cols-2 gap-1">
+        {MOON_PHASE_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            className="btn btn-sm justify-start px-2 text-left text-[11px]"
+            aria-pressed={moonPhaseDeg !== null && Math.round(moonPhaseDeg) === p.phaseDeg}
+            onClick={() => {
+              setMoonPhaseDeg(p.phaseDeg);
+              if (p.phaseDeg === 180) selectCosmos('moon');
+              else selectCosmos('earth-moon');
+            }}
+            title={p.note}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-panel p-2 text-[11px]">
+        <div>
+          <span className="text-muted">Fase:</span>{' '}
+          <strong className="text-ink">{info.phaseName}</strong> ({info.illuminationPct}%)
+        </div>
+        <div>
+          <span className="text-muted">Pasang:</span>{' '}
+          <strong className="text-ink">{info.tideRegimeLabel.split(' (')[0]}</strong> (×{info.tideAmplitudeFactor})
+        </div>
+        {info.solarEclipse !== 'none' && (
+          <div className="col-span-2 rounded border border-amber-400/35 bg-amber-500/15 px-2 py-1 font-semibold text-amber-300">
+            {C.solarEclipseBadge} ({info.solarEclipse === 'total' ? 'Total' : 'Sebagian'}) · Umbra Bulan jatuh di Bumi!
+          </div>
+        )}
+        {info.lunarEclipse !== 'none' && (
+          <div className="col-span-2 rounded border border-rose-400/35 bg-rose-500/15 px-2 py-1 font-semibold text-rose-300">
+            {C.lunarEclipseBadge} ({info.lunarEclipse === 'total' ? 'Total' : 'Sebagian'})
+          </div>
+        )}
+      </div>
+
+      {(showTides || moonPhaseDeg !== null) && (
+        <p className="text-[11px] leading-snug text-muted">{C.tidalScaleNote}</p>
+      )}
+    </div>
   );
 }
 
@@ -52,46 +145,49 @@ function CosmosListView() {
         </button>
       </div>
 
-      {/* Camera & Orbit Controls */}
-      <div className="space-y-2 border-b border-line bg-panel2/50 px-4 py-2.5">
-        <div className="flex gap-1.5">
-          <button
-            className="btn btn-sm flex-1 text-xs"
-            aria-pressed={selectedCosmosId === 'panorama'}
-            onClick={() => selectCosmos('panorama')}
-          >
-            {C.panoramaBtn}
-          </button>
-          <button
-            className="btn btn-sm flex-1 text-xs"
-            onClick={() => selectCosmos('earth')}
-          >
-            {C.backEarthBtn}
-          </button>
+      {/* Scrollable Controls, Eclipse Simulator & Celestial Body Catalog */}
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+        <div className="space-y-2 border-b border-line bg-panel2/50 px-4 py-2.5">
+          <div className="flex gap-1.5">
+            <button
+              className="btn btn-sm flex-1 text-xs"
+              aria-pressed={selectedCosmosId === 'panorama'}
+              onClick={() => selectCosmos('panorama')}
+            >
+              {C.panoramaBtn}
+            </button>
+            <button
+              className="btn btn-sm flex-1 text-xs"
+              onClick={() => selectCosmos('earth-moon')}
+            >
+              {C.backEarthBtn}
+            </button>
+          </div>
+
+          <div className="flex gap-1.5">
+            <button
+              className="btn btn-sm flex-1 text-xs"
+              aria-pressed={overlays.orbitLines}
+              onClick={() => toggleOverlay('orbitLines')}
+            >
+              {C.orbitLinesToggle}
+            </button>
+            <button
+              className="btn btn-sm flex-1 text-xs"
+              aria-pressed={orbitPaused}
+              onClick={() => setOrbitPaused(!orbitPaused)}
+            >
+              {orbitPaused ? C.playOrbitBtn : C.pauseOrbitBtn}
+            </button>
+          </div>
+
+          <p className="text-[11px] leading-snug text-muted">{C.scaleNotice}</p>
         </div>
 
-        <div className="flex gap-1.5">
-          <button
-            className="btn btn-sm flex-1 text-xs"
-            aria-pressed={overlays.orbitLines}
-            onClick={() => toggleOverlay('orbitLines')}
-          >
-            {C.orbitLinesToggle}
-          </button>
-          <button
-            className="btn btn-sm flex-1 text-xs"
-            aria-pressed={orbitPaused}
-            onClick={() => setOrbitPaused(!orbitPaused)}
-          >
-            {orbitPaused ? C.playOrbitBtn : C.pauseOrbitBtn}
-          </button>
-        </div>
+        <EclipseTideWidget />
 
-        <p className="text-[11px] leading-snug text-muted">{C.scaleNotice}</p>
-      </div>
-
-      {/* Celestial Body Catalog */}
-      <ul className="scroll-thin min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+        {/* Celestial Body Catalog */}
+        <ul className="space-y-1 p-2">
         {celestialBodies.map((b) => (
           <li key={b.id}>
             <button
@@ -122,7 +218,8 @@ function CosmosListView() {
             </button>
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
     </div>
   );
 }
@@ -305,6 +402,9 @@ function CosmosDetailView({ body, compact }: { body: CelestialBody; compact?: bo
 
 export function SolarPanel({ compact }: { compact?: boolean }) {
   const selectedId = useEarth((s) => s.selectedCosmosId);
-  const body = selectedId && selectedId !== 'panorama' ? (celestialBodyById.get(selectedId) ?? null) : null;
+  const body =
+    selectedId && selectedId !== 'panorama' && selectedId !== 'earth-moon'
+      ? (celestialBodyById.get(selectedId) ?? null)
+      : null;
   return body ? <CosmosDetailView body={body} compact={compact} /> : <CosmosListView />;
 }
