@@ -5,6 +5,7 @@ import { Bloom, EffectComposer, SMAA, ToneMapping } from '@react-three/postproce
 import { ToneMappingMode } from 'postprocessing';
 import { MathUtils, Raycaster, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { layers, discontinuities } from '@/content/layers';
+import { celestialBodyById, getEclipticFrame, MOON_ORBIT_SCENE_R } from '@/content/solarSystem';
 import { displayRadius } from '@/lib/profile/scale';
 import { pickShell, shellTargets, type ShellTarget, type Vec3 } from '@/lib/profile/shells';
 import { useEarth, type EarthState } from '@/store/earth';
@@ -12,6 +13,7 @@ import { useQuality } from '@/store/quality';
 import { live, overlayEls, prefersReducedMotion } from './live';
 import { Shells } from './Shells';
 import { Overlays, latLonToVector3 } from './Overlays';
+import { SolarSystem } from './SolarSystem';
 
 /** Elevation angle (degrees) of each label along the labelled cut face. */
 const PHI: Record<string, number> = {
@@ -128,11 +130,57 @@ const dirFrom = (azDeg: number, elDeg: number) => {
   return new Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 };
 
+function fallbackBodyPos(id: string): Vector3 {
+  const cached = live.cosmosPos.get(id);
+  if (cached) return cached.clone();
+  const f = getEclipticFrame(live.sun);
+  if (id === 'sun') return f.sunPos.clone();
+  if (id === 'earth') return new Vector3(0, 0, 0);
+  const b = celestialBodyById.get(id);
+  if (!b) return new Vector3(0, 0, 0);
+  if (id === 'moon') {
+    const a = b.initialPhaseRad;
+    return new Vector3()
+      .addScaledVector(f.eZ, Math.cos(a) * MOON_ORBIT_SCENE_R)
+      .addScaledVector(f.eX, Math.sin(a) * MOON_ORBIT_SCENE_R)
+      .addScaledVector(f.eY, Math.sin(a) * MOON_ORBIT_SCENE_R * 0.09);
+  }
+  const a = b.initialPhaseRad;
+  return f.sunPos
+    .clone()
+    .addScaledVector(f.eZ, Math.cos(a) * b.orbitRadiusScene)
+    .addScaledVector(f.eX, Math.sin(a) * b.orbitRadiusScene);
+}
+
 function computePose(s: EarthState, aspect: number) {
   const fit = Math.max(1, 1.18 / Math.max(aspect, 0.42));
   const target = new Vector3();
   let dir = dirFrom(32, 16);
   let dist = 3.6;
+
+  // Solar System Panorama / Planet / Moon camera fly-to
+  if (s.selectedCosmosId && s.selectedCosmosId !== 'earth' && !s.selectedId && !s.selectedVolcanoId) {
+    const f = getEclipticFrame(live.sun);
+    if (s.selectedCosmosId === 'panorama') {
+      const center = f.sunPos.clone().addScaledVector(f.eZ, 12);
+      const camPos = center.clone().addScaledVector(f.eY, 44).addScaledVector(f.eZ, 78).addScaledVector(f.eX, 34);
+      return { pos: camPos, target: center };
+    }
+    const b = celestialBodyById.get(s.selectedCosmosId);
+    if (b) {
+      const bPos = fallbackBodyPos(b.id);
+      const sunDir = b.id === 'sun' ? live.sun.clone().negate() : f.sunPos.clone().sub(bPos).normalize();
+      // View from sunlit oblique 3/4 gibbous angle
+      const side = sunDir
+        .clone()
+        .applyAxisAngle(f.eY, 0.68)
+        .addScaledVector(f.eY, b.id === 'saturn' || b.id === 'uranus' ? 0.42 : 0.25)
+        .normalize();
+      const bDist = b.id === 'saturn' ? 8.8 : b.id === 'sun' ? 11.5 : Math.max(1.25, b.sceneRadius * 3.8);
+      return { pos: bPos.clone().addScaledVector(side, bDist * fit), target: bPos };
+    }
+  }
+
   if (s.view === 'wedge' || s.view === 'half') {
     dir = s.view === 'wedge' ? dirFrom(22, 13) : dirFrom(16, 12);
     dist = s.overlays.atmosphere ? (s.scaleMode === 'exaggerated' ? 4.5 : 3.9) : 3.7;
@@ -171,14 +219,17 @@ function CameraRig() {
   const size = useThree((t) => t.size);
   const view = useEarth((s) => s.view);
   const selectedId = useEarth((s) => s.selectedId);
+  const selectedCosmosId = useEarth((s) => s.selectedCosmosId);
   const scaleMode = useEarth((s) => s.scaleMode);
   const nonce = useEarth((s) => s.cameraNonce);
+  const cosmosNonce = useEarth((s) => s.cosmosNonce);
   const targetNonce = useEarth((s) => s.cameraTarget?.nonce ?? 0);
   const magnet = useEarth((s) => s.overlays.magnetosphere);
   const far = useEarth((s) => (s.depthKm ?? 0) > 700);
   const journeyOn = useEarth((s) => s.depthKm !== null);
-  const rightOpen = useEarth((s) => !!s.selectedId || s.volcanoPanelOpen || !!s.selectedVolcanoId);
+  const rightOpen = useEarth((s) => !!s.selectedId || s.volcanoPanelOpen || !!s.selectedVolcanoId || s.solarPanelOpen || !!s.selectedCosmosId);
   const first = useRef(true);
+  const trackedPos = useRef(new Vector3());
 
   useEffect(() => {
     const c = controls.current;
@@ -186,12 +237,13 @@ function CameraRig() {
     const { pos, target } = computePose(useEarth.getState(), size.width / size.height);
     const animate = !first.current && !prefersReducedMotion();
     first.current = false;
+    trackedPos.current.copy(target);
     void c.setLookAt(pos.x, pos.y, pos.z, target.x, target.y, target.z, animate);
     const wide = size.width / size.height > 1.25;
     const offset = journeyOn && wide ? -pos.distanceTo(target) * 0.16 : rightOpen && wide ? pos.distanceTo(target) * 0.1 : 0;
     void c.setFocalOffset(offset, 0, 0, animate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedId, scaleMode, nonce, targetNonce, magnet, far, journeyOn, rightOpen, size.width < size.height]);
+  }, [view, selectedId, selectedCosmosId, scaleMode, nonce, cosmosNonce, targetNonce, magnet, far, journeyOn, rightOpen, size.width < size.height]);
 
   useEffect(() => {
     const c = controls.current;
@@ -203,19 +255,30 @@ function CameraRig() {
 
   useFrame((_, dt) => {
     const s = useEarth.getState();
-    if (s.autoRotate && s.view === 'closed' && controls.current && !prefersReducedMotion())
-      controls.current.azimuthAngle += Math.min(dt, 0.05) * 0.06;
+    const c = controls.current;
+    if (!c) return;
+    if (s.autoRotate && s.view === 'closed' && !s.selectedCosmosId && !prefersReducedMotion()) {
+      c.azimuthAngle += Math.min(dt, 0.05) * 0.06;
+    }
+    // Keep camera smoothly attached to orbiting Moon/Planets while allowing free user 360 rotation
+    if (s.selectedCosmosId && s.selectedCosmosId !== 'panorama' && s.selectedCosmosId !== 'earth') {
+      const curr = live.cosmosPos.get(s.selectedCosmosId);
+      if (curr && curr.distanceToSquared(trackedPos.current) > 1e-10) {
+        trackedPos.current.copy(curr);
+        void c.moveTo(curr.x, curr.y, curr.z, false);
+      }
+    }
   });
 
   return (
     <CameraControls
       ref={controls}
       makeDefault
-      minDistance={1.25}
-      maxDistance={40}
+      minDistance={selectedCosmosId ? 0.85 : 1.25}
+      maxDistance={240}
       smoothTime={0.45}
       draggingSmoothTime={0.12}
-      dollySpeed={0.6}
+      dollySpeed={0.65}
       truckSpeed={1.2}
     />
   );
@@ -223,10 +286,10 @@ function CameraRig() {
 
 const toVec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
-function extractVolcanoId(obj: Object3D | null): string | null {
+function extractUserData(obj: Object3D | null, key: 'volcanoId' | 'bodyId'): string | null {
   let cur: Object3D | null = obj;
   while (cur) {
-    if (typeof cur.userData?.volcanoId === 'string') return cur.userData.volcanoId;
+    if (typeof cur.userData?.[key] === 'string') return cur.userData[key];
     cur = cur.parent;
   }
   return null;
@@ -251,28 +314,46 @@ function Picker() {
         const xray = useEarth.getState().xrayMantle;
         for (const h of hits) {
           if (!h.object.visible) continue;
-          // Ensure back-side volcanoes don't get picked through solid globe unless X-Ray is on
           if (!xray && shellHit && h.distance > shellHit.t + 0.045) continue;
-          const id = extractVolcanoId(h.object);
+          const id = extractUserData(h.object, 'volcanoId');
           if (id) {
             volcanoId = id;
             break;
           }
         }
       }
-      return { shellHit, volcanoId };
+      let bodyId: string | null = null;
+      if (!volcanoId && live.cosmosRoot) {
+        const hits = ray.intersectObject(live.cosmosRoot, true);
+        for (const h of hits) {
+          if (!h.object.visible) continue;
+          if (shellHit && h.distance > shellHit.t) continue;
+          const id = extractUserData(h.object, 'bodyId');
+          if (id) {
+            bodyId = id;
+            break;
+          }
+        }
+      }
+      return { shellHit, volcanoId, bodyId };
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || e.buttons !== 0) return;
-      const { shellHit, volcanoId } = pick(e);
+      const { shellHit, volcanoId, bodyId } = pick(e);
       if (volcanoId) {
         useEarth.getState().hoverVolcano(volcanoId);
+        useEarth.getState().hoverCosmos(null);
+        useEarth.getState().hover(null);
+      } else if (bodyId) {
+        useEarth.getState().hoverCosmos(bodyId);
+        useEarth.getState().hoverVolcano(null);
         useEarth.getState().hover(null);
       } else {
         useEarth.getState().hoverVolcano(null);
+        useEarth.getState().hoverCosmos(null);
         useEarth.getState().hover(shellHit?.id ?? null);
       }
-      el.style.cursor = volcanoId || shellHit ? 'pointer' : 'grab';
+      el.style.cursor = volcanoId || bodyId || shellHit ? 'pointer' : 'grab';
       const tip = overlayEls.tooltip;
       if (tip) {
         const r = el.getBoundingClientRect();
@@ -286,9 +367,11 @@ function Picker() {
       const quick = performance.now() - down.t < 600;
       down = null;
       if (moved > 6 || !quick) return;
-      const { shellHit, volcanoId } = pick(e);
+      const { shellHit, volcanoId, bodyId } = pick(e);
       if (volcanoId) {
         useEarth.getState().selectVolcano(volcanoId);
+      } else if (bodyId) {
+        useEarth.getState().selectCosmos(bodyId);
       } else {
         useEarth.getState().select(shellHit?.id ?? null);
       }
@@ -296,6 +379,7 @@ function Picker() {
     const onLeave = () => {
       useEarth.getState().hover(null);
       useEarth.getState().hoverVolcano(null);
+      useEarth.getState().hoverCosmos(null);
     };
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerdown', onDown);
@@ -420,16 +504,17 @@ export default function EarthScene() {
       flat
       dpr={level === 'high' ? [1, 2] : [1, 1.25]}
       gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
-      camera={{ fov: 40, near: 0.05, far: 400, position: [1.8, 1, 2.9] }}
+      camera={{ fov: 40, near: 0.05, far: 900, position: [1.8, 1, 2.9] }}
       style={{ background: '#03050c', touchAction: 'none' }}
       aria-hidden
     >
       <PerformanceMonitor onDecline={() => setLevel('low')} flipflops={2} />
-      <color attach="background" args={['#03050c']} />
+      <color attach="background" args={['#02040a']} />
       <ambientLight intensity={0.5} />
       <directionalLight position={[live.sun.x * 10, live.sun.y * 10, live.sun.z * 10]} intensity={2.2} color="#fff7ed" />
       <directionalLight position={[-live.sun.x * 8, -live.sun.y * 4, -live.sun.z * 8]} intensity={0.32} color="#64748b" />
-      <Stars radius={120} depth={60} count={level === 'high' ? 6000 : 2500} factor={4.5} saturation={0.4} fade speed={0.4} />
+      <Stars radius={320} depth={80} count={level === 'high' ? 6500 : 2800} factor={9.5} saturation={0.45} fade speed={0.3} />
+      <SolarSystem />
       <Animator />
       <Suspense fallback={<Shells procedural />}>
         <Shells />

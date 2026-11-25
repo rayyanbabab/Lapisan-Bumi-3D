@@ -11,12 +11,24 @@ type Props = {
   onJourney: () => void;
   onVolcanoes?: () => void;
   volcanoesOpen?: boolean;
+  onSolarSystem?: () => void;
+  solarOpen?: boolean;
   onBorehole?: () => void;
   onExport?: () => void;
   onPresent?: () => void;
   journeyOn: boolean;
   compact?: boolean;
 };
+
+function IconCosmos() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="4" fill="currentColor" fillOpacity="0.25" />
+      <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-22 12 12)" />
+      <circle cx="19" cy="9" r="1.4" fill="#f59e0b" stroke="none" />
+    </svg>
+  );
+}
 
 function IconVolcano() {
   return (
@@ -127,7 +139,7 @@ function IconReset() {
 }
 
 /** Floating Aerospace Control Dock */
-export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpen, onBorehole, onExport, onPresent, journeyOn, compact }: Props) {
+export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpen, onSolarSystem, solarOpen, onBorehole, onExport, onPresent, journeyOn, compact }: Props) {
   const view = useEarth((s) => s.view);
   const cutDeg = useEarth((s) => s.cutDeg);
   const scaleMode = useEarth((s) => s.scaleMode);
@@ -225,6 +237,17 @@ export function ActionBar({ onHelp, onTour, onJourney, onVolcanoes, volcanoesOpe
             title="Peta Gunung Api 3D Dunia & Jalur Magma (Mantle Plume)"
           >
             <IconVolcano /> <span>{A.volcanoes}</span>
+          </button>
+        )}
+
+        {onSolarSystem && (
+          <button
+            className="btn btn-sm shrink-0"
+            aria-pressed={solarOpen}
+            onClick={onSolarSystem}
+            title="Jelajahi Tata Surya & Antariksa di sekitar Bumi"
+          >
+            <IconCosmos /> <span>{A.solarSystem}</span>
           </button>
         )}
 

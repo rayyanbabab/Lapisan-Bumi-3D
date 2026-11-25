@@ -115,5 +115,17 @@ export const refs = {
     year: 1982,
     url: 'https://doi.org/10.1029/JC087iC02p01231',
   },
+  nasaJpl: {
+    title: 'Planetary Fact Sheet - Metric (NASA Goddard Space Flight Center)',
+    author: 'Williams, D. R. / NASA',
+    year: 2024,
+    url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/',
+  },
+  nasaSolarSystem: {
+    title: 'Solar System Exploration: Planets, Moons, and Sun Overview',
+    author: 'NASA Science',
+    year: 2024,
+    url: 'https://science.nasa.gov/solar-system/',
+  },
   spec: { title: 'Ringkasan konten ilmiah proyek (BUMILAPIS.md Bagian 3)', year: 2026 },
 } satisfies Record<string, Source>;

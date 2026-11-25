@@ -5,7 +5,8 @@ import { quizzes } from './quizzes';
 import { tour } from './tour';
 import { scaleMarkers } from './markers';
 import { volcanoes, volcanoById } from './volcanoes';
-import { earthLayerSchema, formationSchema, glossaryEntrySchema, lithologySchema, quizQuestionSchema, sourceSchema, stratColumnSchema, volcanoSchema } from './schema';
+import { celestialBodies, celestialBodyById } from './solarSystem';
+import { earthLayerSchema, formationSchema, glossaryEntrySchema, lithologySchema, quizQuestionSchema, sourceSchema, stratColumnSchema, volcanoSchema, celestialBodySchema } from './schema';
 import { builtinColumns } from './columns';
 import { formationById, formations } from './formations';
 import { lithologies, lithologyById } from './lithologies';
@@ -92,6 +93,18 @@ describe('learning content', () => {
       expect(volcanoById.has(reqId), reqId).toBe(true);
     }
     expect(volcanoes.some((v) => v.hasMantlePlume && v.magmaDepthKm === 2891)).toBe(true);
+  });
+
+  it('has all 10 Solar System bodies with valid schema and references', () => {
+    expect(celestialBodies).toHaveLength(10);
+    expect(new Set(celestialBodies.map((c) => c.id)).size).toBe(10);
+    for (const c of celestialBodies) {
+      const r = celestialBodySchema.safeParse(c);
+      expect(r.success, `${c.id}: ${r.success ? '' : JSON.stringify(r.error.issues)}`).toBe(true);
+    }
+    for (const id of ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+      expect(celestialBodyById.has(id), id).toBe(true);
+    }
   });
 });
 

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { discontinuities, layerById, layers } from '@/content/layers';
 import { volcanoById } from '@/content/volcanoes';
+import { celestialBodyById } from '@/content/solarSystem';
 import { ui } from '@/content/ui';
 import { useEarth } from '@/store/earth';
 import { overlayEls } from '@/scene/earth/live';
@@ -22,6 +23,7 @@ import { BoreholeModal } from './BoreholeModal';
 import { EarthquakeCard } from './EarthquakeCard';
 import { PresentationControls } from './PresentationControls';
 import { VolcanoPanel } from './VolcanoPanel';
+import { SolarPanel } from './SolarPanel';
 import { exportScientificDiagram } from '@/lib/exportDiagram';
 
 const EarthScene = lazy(() => import('@/scene/earth/EarthScene'));
@@ -126,6 +128,8 @@ const OVERLAY_KEYS: OverlayKey[] = [
   'ringOfFire',
   'volcanoes',
   'mantlePlumes',
+  'solarSystem',
+  'orbitLines',
   'earthquakes',
   'magnetosphere',
   'aurora',
@@ -165,7 +169,7 @@ function OverlayMenu({ onClose, rightOffset }: { onClose: () => void; rightOffse
               if (
                 !overlays[k] &&
                 view === 'closed' &&
-                !['plates', 'ringOfFire', 'volcanoes', 'earthquakes', 'magnetosphere', 'aurora'].includes(k)
+                !['plates', 'ringOfFire', 'volcanoes', 'solarSystem', 'orbitLines', 'earthquakes', 'magnetosphere', 'aurora'].includes(k)
               ) {
                 setView('wedge');
               }
@@ -219,9 +223,11 @@ function OverlayMenu({ onClose, rightOffset }: { onClose: () => void; rightOffse
 function HoverTip() {
   const hoveredId = useEarth((s) => s.hoveredId);
   const hoveredVolcanoId = useEarth((s) => s.hoveredVolcanoId);
+  const hoveredCosmosId = useEarth((s) => s.hoveredCosmosId);
   const layer = hoveredId ? layerById.get(hoveredId) : null;
   const volcano = hoveredVolcanoId ? volcanoById.get(hoveredVolcanoId) : null;
-  const shown = !!(volcano || layer);
+  const cosmos = hoveredCosmosId ? celestialBodyById.get(hoveredCosmosId) : null;
+  const shown = !!(volcano || cosmos || layer);
   return (
     <div
       ref={(el) => void (overlayEls.tooltip = el)}
@@ -235,6 +241,13 @@ function HoverTip() {
           <div className="opacity-75 text-[11px]">
             {ui.explore.volcanoes.types[volcano.volcanoType].split(' ')[0]} ·{' '}
             {volcano.veiMax !== null ? `VEI ${volcano.veiMax}` : volcano.region}
+          </div>
+        </>
+      ) : cosmos ? (
+        <>
+          <div className="text-xs font-bold">{cosmos.name}</div>
+          <div className="opacity-75 text-[11px]">
+            {ui.explore.cosmos.categories[cosmos.category]} · {ui.explore.hoverHint}
           </div>
         </>
       ) : (
@@ -256,14 +269,21 @@ export default function ExplorePage() {
   const volcanoPanelOpen = useEarth((s) => s.volcanoPanelOpen);
   const setVolcanoPanelOpen = useEarth((s) => s.setVolcanoPanelOpen);
   const selectVolcano = useEarth((s) => s.selectVolcano);
+  const selectedCosmosId = useEarth((s) => s.selectedCosmosId);
+  const solarPanelOpen = useEarth((s) => s.solarPanelOpen);
+  const setSolarPanelOpen = useEarth((s) => s.setSolarPanelOpen);
+  const selectCosmos = useEarth((s) => s.selectCosmos);
   const scaleMode = useEarth((s) => s.scaleMode);
   const view = useEarth((s) => s.view);
   const setScaleMode = useEarth((s) => s.setScaleMode);
   const select = useEarth((s) => s.select);
   const selected = selectedId ? (layerById.get(selectedId) ?? null) : null;
   const selectedVolcano = selectedVolcanoId ? (volcanoById.get(selectedVolcanoId) ?? null) : null;
+  const selectedCosmos =
+    selectedCosmosId && selectedCosmosId !== 'panorama' ? (celestialBodyById.get(selectedCosmosId) ?? null) : null;
   const rightVolcanoOpen = volcanoPanelOpen || !!selectedVolcano;
-  const rightPanelOpen = !!selected || rightVolcanoOpen;
+  const rightSolarOpen = solarPanelOpen || (!!selectedCosmosId && selectedCosmosId !== 'earth');
+  const rightPanelOpen = !!selected || rightVolcanoOpen || rightSolarOpen;
   const [listOpen, setListOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -311,6 +331,8 @@ export default function ExplorePage() {
       else if (listOpen) setListOpen(false);
       else if (selectedVolcanoId) selectVolcano(null);
       else if (volcanoPanelOpen) setVolcanoPanelOpen(false);
+      else if (selectedCosmosId && selectedCosmosId !== 'panorama' && selectedCosmosId !== 'earth') selectCosmos('panorama');
+      else if (solarPanelOpen) setSolarPanelOpen(false);
       else select(null);
     }, [
       presentationMode,
@@ -322,6 +344,10 @@ export default function ExplorePage() {
       selectVolcano,
       volcanoPanelOpen,
       setVolcanoPanelOpen,
+      selectedCosmosId,
+      selectCosmos,
+      solarPanelOpen,
+      setSolarPanelOpen,
       select,
     ]),
     !help,
@@ -378,7 +404,7 @@ export default function ExplorePage() {
   }, [setPresentationMode]);
 
   const B = ui.explore.scaleBadge;
-  const sheetOpen = mobile && !touring && (!!selected || journeyOn || rightVolcanoOpen);
+  const sheetOpen = mobile && !touring && (!!selected || journeyOn || rightVolcanoOpen || rightSolarOpen);
 
   return (
     <div className="relative h-full overflow-hidden bg-[#03050c] text-ink">
@@ -476,6 +502,8 @@ export default function ExplorePage() {
                 onJourney={toggleJourney}
                 onVolcanoes={() => setVolcanoPanelOpen(!rightVolcanoOpen)}
                 volcanoesOpen={rightVolcanoOpen}
+                onSolarSystem={() => setSolarPanelOpen(!rightSolarOpen)}
+                solarOpen={rightSolarOpen}
                 onBorehole={() => setBoreholeModalOpen(true)}
                 onExport={handleExportDiagram}
                 onPresent={handlePresent}
@@ -541,6 +569,24 @@ export default function ExplorePage() {
             className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
           >
             <VolcanoPanel />
+          </aside>
+        ))}
+
+      {!selected &&
+        !rightVolcanoOpen &&
+        rightSolarOpen &&
+        !presentationMode &&
+        !(mobile && touring) &&
+        (mobile ? (
+          <Sheet label={selectedCosmos?.name ?? ui.explore.cosmos.panelTitle}>
+            <SolarPanel compact />
+          </Sheet>
+        ) : (
+          <aside
+            aria-label={selectedCosmos?.name ?? ui.explore.cosmos.panelTitle}
+            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
+          >
+            <SolarPanel />
           </aside>
         ))}
 

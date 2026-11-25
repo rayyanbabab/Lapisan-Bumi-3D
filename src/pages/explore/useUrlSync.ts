@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { layerById } from '@/content/layers';
 import { volcanoById } from '@/content/volcanoes';
+import { celestialBodyById } from '@/content/solarSystem';
 import { useEarth } from '@/store/earth';
 import type { ViewMode } from '@/lib/profile/shells';
 
@@ -28,12 +29,15 @@ export function useUrlSync() {
     if (layer && layerById.has(layer)) s.select(layer);
     const volcano = params.get('gunung');
     if (volcano && volcanoById.has(volcano)) s.selectVolcano(volcano);
+    const benda = params.get('benda');
+    if (benda && (benda === 'panorama' || celestialBodyById.has(benda))) s.selectCosmos(benda);
     ready.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedId = useEarth((s) => s.selectedId);
   const selectedVolcanoId = useEarth((s) => s.selectedVolcanoId);
+  const selectedCosmosId = useEarth((s) => s.selectedCosmosId);
   const view = useEarth((s) => s.view);
   const cutDeg = useEarth((s) => s.cutDeg);
   const scaleMode = useEarth((s) => s.scaleMode);
@@ -45,11 +49,12 @@ export function useUrlSync() {
     const p = new URLSearchParams();
     if (selectedId) p.set('lapisan', selectedId);
     if (selectedVolcanoId) p.set('gunung', selectedVolcanoId);
+    if (selectedCosmosId) p.set('benda', selectedCosmosId);
     if (view !== 'closed') p.set('tampilan', view);
     if (view === 'wedge' && cutDeg !== 90) p.set('sudut', String(Math.round(cutDeg)));
     if (scaleMode === 'true') p.set('skala', 'sebenarnya');
     if (grouping === 'mechanical') p.set('kelompok', 'mekanis');
     if (depthKm !== null) p.set('kedalaman', String(Math.round(depthKm)));
     setParams(p, { replace: true });
-  }, [selectedId, selectedVolcanoId, view, cutDeg, scaleMode, grouping, depthKm, setParams]);
+  }, [selectedId, selectedVolcanoId, selectedCosmosId, view, cutDeg, scaleMode, grouping, depthKm, setParams]);
 }

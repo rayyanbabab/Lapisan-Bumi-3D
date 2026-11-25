@@ -14,6 +14,10 @@ export const live = {
   lonOffset: 0.49,
   /** Root group of clickable 3D volcano peaks for deterministic Picker raycasting. */
   volcanoRoot: null as Object3D | null,
+  /** Root group of clickable 3D solar system bodies (Moon, Sun, Planets). */
+  cosmosRoot: null as Object3D | null,
+  /** Real-time world position of every celestial body for smooth camera tracking. */
+  cosmosPos: new Map<string, Vector3>(),
 };
 
 /** DOM elements registered by the page for projection (labels) and the hover tooltip. */

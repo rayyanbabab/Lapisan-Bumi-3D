@@ -3,6 +3,7 @@ import type { ScaleMode } from '@/lib/profile/scale';
 import type { GroupingMode, ViewMode } from '@/lib/profile/shells';
 import { layerById, layerList } from '@/content/layers';
 import { volcanoes, volcanoById } from '@/content/volcanoes';
+import { celestialBodies, celestialBodyById } from '@/content/solarSystem';
 import type { Earthquake } from '@/content/earthquakes';
 import type { PlateInfo } from '@/content/plates';
 
@@ -12,6 +13,8 @@ export type OverlayKey =
   | 'ringOfFire'
   | 'volcanoes'
   | 'mantlePlumes'
+  | 'solarSystem'
+  | 'orbitLines'
   | 'earthquakes'
   | 'magnetosphere'
   | 'aurora'
@@ -34,6 +37,11 @@ export type EarthState = {
   hoveredVolcanoId: string | null;
   volcanoPanelOpen: boolean;
   xrayMantle: boolean;
+  selectedCosmosId: string | null;
+  hoveredCosmosId: string | null;
+  solarPanelOpen: boolean;
+  orbitPaused: boolean;
+  cosmosNonce: number;
   cameraTarget: CameraTarget | null;
   scaleMode: ScaleMode;
   grouping: GroupingMode;
@@ -61,6 +69,11 @@ export type EarthState = {
   setVolcanoPanelOpen: (open: boolean) => void;
   setXrayMantle: (on: boolean) => void;
   stepVolcano: (dir: 1 | -1) => void;
+  selectCosmos: (id: string | null, opts?: { fly?: boolean }) => void;
+  hoverCosmos: (id: string | null) => void;
+  setSolarPanelOpen: (open: boolean) => void;
+  setOrbitPaused: (paused: boolean) => void;
+  stepCosmos: (dir: 1 | -1) => void;
   setScaleMode: (m: ScaleMode) => void;
   setGrouping: (g: GroupingMode) => void;
   setView: (v: ViewMode) => void;
@@ -103,6 +116,11 @@ export const useEarth = create<EarthState>((set, get) => ({
   hoveredVolcanoId: null,
   volcanoPanelOpen: false,
   xrayMantle: false,
+  selectedCosmosId: null,
+  hoveredCosmosId: null,
+  solarPanelOpen: false,
+  orbitPaused: false,
+  cosmosNonce: 0,
   cameraTarget: null,
   scaleMode: 'exaggerated',
   grouping: 'compositional',
@@ -115,6 +133,8 @@ export const useEarth = create<EarthState>((set, get) => ({
     ringOfFire: false,
     volcanoes: true,
     mantlePlumes: true,
+    solarSystem: true,
+    orbitLines: false,
     earthquakes: false,
     magnetosphere: false,
     aurora: false,
@@ -136,11 +156,11 @@ export const useEarth = create<EarthState>((set, get) => ({
 
   select: (id) => {
     const s = get();
-    if (id === s.selectedId && !s.selectedVolcanoId) return;
+    if (id === s.selectedId && !s.selectedVolcanoId && !s.selectedCosmosId) return;
     const patch: Partial<EarthState> = {
       selectedId: id,
       autoRotate: false,
-      ...(id ? { selectedVolcanoId: null, volcanoPanelOpen: false, cameraTarget: null } : {}),
+      ...(id ? { selectedVolcanoId: null, volcanoPanelOpen: false, selectedCosmosId: null, solarPanelOpen: false, cameraTarget: null } : {}),
     };
     if (id) {
       const layer = layerById.get(id);
@@ -166,7 +186,6 @@ export const useEarth = create<EarthState>((set, get) => ({
     const dist = opts?.dist ?? (s.xrayMantle || v.hasMantlePlume ? 2.45 : 2.15);
     const prevNonce = s.cameraTarget?.nonce ?? 0;
 
-    // Check if current cut wedge/half carved out the volcano's surface site
     const u = (v.lon + 180) / 360 - 0.49;
     const ph = u * Math.PI * 2;
     const th = ((90 - v.lat) * Math.PI) / 180;
@@ -180,6 +199,8 @@ export const useEarth = create<EarthState>((set, get) => ({
       selectedVolcanoId: id,
       volcanoPanelOpen: true,
       selectedId: null,
+      selectedCosmosId: null,
+      solarPanelOpen: false,
       selectedEarthquake: null,
       autoRotate: false,
       overlays: { ...s.overlays, volcanoes: true },
@@ -200,7 +221,9 @@ export const useEarth = create<EarthState>((set, get) => ({
   setVolcanoPanelOpen: (volcanoPanelOpen) =>
     set((s) => ({
       volcanoPanelOpen,
-      ...(volcanoPanelOpen ? { selectedId: null, overlays: { ...s.overlays, volcanoes: true } } : { selectedVolcanoId: null }),
+      ...(volcanoPanelOpen
+        ? { selectedId: null, selectedCosmosId: null, solarPanelOpen: false, overlays: { ...s.overlays, volcanoes: true } }
+        : { selectedVolcanoId: null }),
     })),
   setXrayMantle: (xrayMantle) =>
     set((s) => {
@@ -228,6 +251,72 @@ export const useEarth = create<EarthState>((set, get) => ({
     s.selectVolcano(volcanoes[nextIdx].id);
   },
 
+  selectCosmos: (id, opts) => {
+    const s = get();
+    if (!id) {
+      set({ selectedCosmosId: null });
+      return;
+    }
+    const shouldFly = opts?.fly !== false;
+    if (id === 'earth') {
+      set({
+        selectedCosmosId: 'earth',
+        solarPanelOpen: true,
+        selectedId: null,
+        selectedVolcanoId: null,
+        volcanoPanelOpen: false,
+        cameraTarget: null,
+        autoRotate: true,
+        view: 'closed',
+        ...(shouldFly ? { cosmosNonce: s.cosmosNonce + 1 } : {}),
+      });
+      return;
+    }
+    if (id !== 'panorama' && !celestialBodyById.has(id)) return;
+    set({
+      selectedCosmosId: id,
+      solarPanelOpen: true,
+      selectedId: null,
+      selectedVolcanoId: null,
+      volcanoPanelOpen: false,
+      cameraTarget: null,
+      autoRotate: false,
+      overlays: { ...s.overlays, solarSystem: true, orbitLines: true },
+      ...(shouldFly ? { cosmosNonce: s.cosmosNonce + 1 } : {}),
+    });
+  },
+  hoverCosmos: (hoveredCosmosId) => get().hoveredCosmosId !== hoveredCosmosId && set({ hoveredCosmosId }),
+  setSolarPanelOpen: (solarPanelOpen) =>
+    set((s) => {
+      if (!solarPanelOpen) {
+        return {
+          solarPanelOpen: false,
+          selectedCosmosId: null,
+          overlays: { ...s.overlays, orbitLines: false },
+          cameraNonce: s.cameraNonce + 1,
+          cameraTarget: null,
+        };
+      }
+      return {
+        solarPanelOpen: true,
+        selectedId: null,
+        selectedVolcanoId: null,
+        volcanoPanelOpen: false,
+        cameraTarget: null,
+        autoRotate: false,
+        selectedCosmosId: 'panorama',
+        cosmosNonce: s.cosmosNonce + 1,
+        overlays: { ...s.overlays, solarSystem: true, orbitLines: true },
+      };
+    }),
+  setOrbitPaused: (orbitPaused) => set({ orbitPaused }),
+  stepCosmos: (dir) => {
+    const s = get();
+    const idx = celestialBodies.findIndex((c) => c.id === s.selectedCosmosId);
+    const nextIdx = idx < 0 ? 0 : (idx + dir + celestialBodies.length) % celestialBodies.length;
+    s.selectCosmos(celestialBodies[nextIdx].id);
+  },
+
   setScaleMode: (scaleMode) => set({ scaleMode }),
   setGrouping: (grouping) => set((s) => ({ grouping, selectedId: remapSelection(s.selectedId, grouping) })),
   setView: (view) => set({ view, autoRotate: false }),
@@ -246,6 +335,9 @@ export const useEarth = create<EarthState>((set, get) => ({
       hoveredVolcanoId: null,
       volcanoPanelOpen: false,
       xrayMantle: false,
+      selectedCosmosId: null,
+      hoveredCosmosId: null,
+      solarPanelOpen: false,
       depthKm: null,
       hidden: {},
       autoRotate: true,
@@ -254,6 +346,7 @@ export const useEarth = create<EarthState>((set, get) => ({
       boreholeModalOpen: false,
       selectedEarthquake: null,
       selectedPlate: null,
+      overlays: { ...s.overlays, orbitLines: false },
     })),
   stopAutoRotate: () => get().autoRotate && set({ autoRotate: false }),
   setTourStep: (tourStep) => set({ tourStep }),

@@ -4,6 +4,7 @@ import { glossary } from './glossary';
 import { environmentNames } from './vocab';
 import { layers } from './layers';
 import { volcanoes } from './volcanoes';
+import { celestialBodies } from './solarSystem';
 import { ui } from './ui';
 
 const pages: SearchItem[] = [
@@ -39,6 +40,13 @@ export function searchIndex(): SearchItem[] {
       subtitle: `${v.region} · VEI ${v.veiMax ?? '?'}`,
       to: `/?gunung=${v.id}`,
       body: `${v.summary} ${v.geologicalProfile} ${v.plumeOrSlabNote}`,
+    })),
+    ...celestialBodies.map<SearchItem>((c) => ({
+      kind: 'cosmos',
+      title: c.name,
+      subtitle: `${c.nameEn} · ${c.distanceSunAu > 0 ? `${c.distanceSunAu} AU` : 'Pusat Tata Surya'}`,
+      to: `/?benda=${c.id}`,
+      body: `${c.summary} ${c.interiorStructure}`,
     })),
     ...Object.entries(environmentNames).map<SearchItem>(([id, name]) => ({ kind: 'environment', title: name, subtitle: 'Lingkungan pengendapan', to: `/interpretasi?lingkungan=${id}` })),
     ...extra,

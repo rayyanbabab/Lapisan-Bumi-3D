@@ -228,3 +228,33 @@ export type Volcano = z.infer<typeof volcanoSchema>;
 export type VolcanoType = (typeof VOLCANO_TYPES)[number];
 export type TectonicSetting = (typeof TECTONIC_SETTINGS)[number];
 export type Continent = (typeof CONTINENTS)[number];
+
+export const CELESTIAL_CATEGORIES = ['star', 'terrestrial', 'moon', 'gas-giant', 'ice-giant'] as const;
+
+export const celestialBodySchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  name: z.string().min(2),
+  nameEn: z.string().min(2),
+  category: z.enum(CELESTIAL_CATEGORIES),
+  diameterKm: z.number().positive(),
+  distanceSunAu: z.number().min(0),
+  distanceEarthKm: z.number().positive().optional(),
+  orbitalPeriodDays: z.number().min(0),
+  rotationPeriodHours: z.number(),
+  tempC: z.string().min(1),
+  moonsCount: z.number().int().min(0),
+  axialTiltDeg: z.number(),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  sceneRadius: z.number().positive(),
+  orbitRadiusScene: z.number().min(0),
+  initialPhaseRad: z.number(),
+  orbitSpeed: z.number().min(0),
+  hasRing: z.boolean().optional(),
+  summary: z.string().min(30),
+  interiorStructure: z.string().min(30),
+  insights: z.array(z.string()).min(2),
+  sources: z.array(sourceSchema).min(1),
+  verified: z.boolean(),
+});
+export type CelestialBody = z.infer<typeof celestialBodySchema>;
+export type CelestialCategory = (typeof CELESTIAL_CATEGORIES)[number];
