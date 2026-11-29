@@ -165,10 +165,10 @@ export function SeismicSimPanel({ compact }: { compact?: boolean }) {
           <p
             className={`rounded px-2 py-1 text-xs font-semibold ${
               info.shadowStatus === 'direct'
-                ? 'border border-sky-400/35 bg-sky-500/10 text-sky-300'
+                ? 'border border-sky-400/35 bg-sky-500/10 text-sky-800 dark:text-sky-300'
                 : info.shadowStatus === 'both-shadow'
-                  ? 'border border-amber-400/35 bg-amber-500/15 text-amber-300'
-                  : 'border border-rose-400/35 bg-rose-500/15 text-rose-300'
+                  ? 'border border-amber-400/35 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  : 'border border-rose-400/35 bg-rose-500/15 text-rose-800 dark:text-rose-300'
             }`}
           >
             {info.shadowLabel}
@@ -177,13 +177,13 @@ export function SeismicSimPanel({ compact }: { compact?: boolean }) {
           <dl className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded border border-line bg-panel p-2">
               <dt className="text-[11px] text-muted">{S.pArrival}</dt>
-              <dd className="font-bold tabular-nums text-amber-300">
+              <dd className="font-bold tabular-nums text-amber-700 dark:text-amber-300">
                 {info.pArrivalSec !== null ? `${info.pArrivalSec} dtk (${info.pPhaseName})` : S.missingWave}
               </dd>
             </div>
             <div className="rounded border border-line bg-panel p-2">
               <dt className="text-[11px] text-muted">{S.sArrival}</dt>
-              <dd className="font-bold tabular-nums text-red-400">
+              <dd className="font-bold tabular-nums text-red-700 dark:text-red-400">
                 {info.sArrivalSec !== null ? `${info.sArrivalSec} dtk (S mantel)` : S.missingWave}
               </dd>
             </div>

@@ -7,6 +7,7 @@ export const useTheme = create<ThemeState>((set, get) => ({
   toggle: () => {
     const dark = !get().dark;
     document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.classList.toggle('light', !dark);
     try {
       localStorage.setItem('bl-theme', dark ? 'dark' : 'light');
     } catch {

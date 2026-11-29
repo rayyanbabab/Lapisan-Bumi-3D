@@ -100,6 +100,7 @@ test('formations link to their column', async ({ page }) => {
 });
 
 test('explore: satellites card, solar eclipse & seismic virtual seismograph open cleanly', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#/');
   await page.getByRole('button', { name: /Satelit/ }).click();
   await expect(page.getByText(/Stasiun Antariksa Internasional/)).toBeVisible();
@@ -117,6 +118,7 @@ test('explore: satellites card, solar eclipse & seismic virtual seismograph open
 });
 
 test('deep time & mineral lab interactive controls work', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#/sejarah-bumi');
   await page.getByRole('button', { name: /66 Ma/ }).click();
   await expect(page.getByRole('heading', { name: /Chicxulub/ })).toBeVisible();
@@ -125,6 +127,23 @@ test('deep time & mineral lab interactive controls work', async ({ page }) => {
   await page.getByRole('button', { name: /Talk \(Talc\)/ }).click();
   await page.getByRole('button', { name: /Kuku Jari Manusia/ }).click();
   await expect(page.getByText(/TERGORES!/)).toBeVisible();
-  await page.getByRole('button', { name: '25×' }).click();
+  await page.getByRole('button', { name: /Tap|25×/ }).or(page.getByRole('button', { name: '25×' })).first().click();
   await expect(page.getByText(/Pengamatan Mikro \(25×\)/)).toBeVisible();
+});
+
+test('theme toggle activates light class cleanly and Tour closes without opening Journey', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/');
+  const beforeLight = await page.evaluate(() => document.documentElement.classList.contains('light'));
+  await page.getByRole('button', { name: /Ganti ke mode terang|Ganti ke mode gelap/ }).click();
+  const afterLight = await page.evaluate(() => document.documentElement.classList.contains('light'));
+  const afterDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+  expect(afterLight).not.toBe(beforeLight);
+  expect(afterLight).not.toBe(afterDark);
+
+  await page.getByRole('button', { name: /^Tur$/ }).click();
+  await expect(page.getByRole('region', { name: 'Tur' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tutup tur' }).click();
+  await expect(page.getByRole('region', { name: 'Tur' })).toBeHidden();
+  await expect(page.getByRole('complementary', { name: 'Perjalanan kedalaman' })).toBeHidden();
 });

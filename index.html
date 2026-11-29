@@ -13,6 +13,7 @@
           var t = localStorage.getItem('bl-theme');
           var dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
           document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.classList.toggle('light', !dark);
         } catch (e) {}
       })();
     </script>

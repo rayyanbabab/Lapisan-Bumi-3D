@@ -171,7 +171,7 @@ export function InfoPanel({ layer }: { layer: EarthLayer }) {
             </p>
 
             {/* Scientific Properties Summary */}
-            <div className="grid grid-cols-2 gap-2 border border-line rounded-lg p-2.5 bg-panel-2/40 my-1 text-xs">
+            <div className="grid grid-cols-2 gap-2 border border-line rounded-lg p-2.5 bg-panel2/40 my-1 text-xs">
               <div>
                 <span className="text-[10px] text-muted block uppercase font-medium">Ketebalan</span>
                 <span className="font-semibold text-ink">

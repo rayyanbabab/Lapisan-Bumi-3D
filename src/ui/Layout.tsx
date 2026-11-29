@@ -60,7 +60,7 @@ export function Layout({ children }: { children: ReactNode }) {
           >
             <span aria-hidden className="text-muted text-xs">⌕</span>
             <span className="hidden sm:inline text-xs">{ui.search.button}</span>
-            <kbd className="hidden rounded border border-line bg-panel-2 px-1 text-[10px] text-muted sm:inline">⌘K</kbd>
+            <kbd className="hidden rounded border border-line bg-panel2 px-1 text-[10px] text-muted sm:inline">⌘K</kbd>
           </button>
 
           <button

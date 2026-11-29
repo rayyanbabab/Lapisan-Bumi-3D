@@ -37,10 +37,10 @@ export default function MineralLabPage() {
   const diff = tool.mohs - specimen.mohsHardness;
   const scratchOutcome =
     Math.abs(diff) < 0.05
-      ? { kind: 'equal', text: M.resultEqual, cls: 'border-amber-400/40 bg-amber-500/15 text-amber-300' }
+      ? { kind: 'equal', text: M.resultEqual, cls: 'border-amber-400/40 bg-amber-500/15 text-amber-800 dark:text-amber-300' }
       : diff > 0
-        ? { kind: 'scratched', text: M.resultScratched, cls: 'border-rose-400/40 bg-rose-500/15 text-rose-300' }
-        : { kind: 'resists', text: M.resultResists, cls: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' };
+        ? { kind: 'scratched', text: M.resultScratched, cls: 'border-rose-400/40 bg-rose-500/15 text-rose-800 dark:text-rose-300' }
+        : { kind: 'resists', text: M.resultResists, cls: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' };
 
   const activeCycleNode = rockCycleNodes.find((n) => n.id === activeCycleId) ?? rockCycleNodes[1];
 

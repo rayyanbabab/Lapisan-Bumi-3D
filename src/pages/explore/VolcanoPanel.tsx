@@ -23,10 +23,10 @@ const CONTINENT_FILTERS: readonly (Continent | 'all')[] = [
 
 function veiBadgeClass(vei: number | null): string {
   if (vei === null) return 'bg-panel2 text-muted border-line';
-  if (vei >= 7) return 'bg-red-500/20 text-red-300 border-red-500/40';
-  if (vei >= 5) return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-  if (vei >= 3) return 'bg-orange-500/15 text-orange-300 border-orange-500/30';
-  return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+  if (vei >= 7) return 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40';
+  if (vei >= 5) return 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40';
+  if (vei >= 3) return 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30';
+  return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
 }
 
 function VolcanoListView() {
@@ -136,7 +136,7 @@ function VolcanoListView() {
               onClick={() => selectVolcano(v.id)}
               className="flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left transition-colors hover:border-line hover:bg-panel2"
             >
-              <VolcanoTypeIcon type={v.volcanoType} className="h-5 w-6 shrink-0 text-amber-400" />
+              <VolcanoTypeIcon type={v.volcanoType} className="h-5 w-6 shrink-0 text-accent" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-bold text-ink">{v.name}</span>
@@ -213,7 +213,7 @@ function VolcanoDetailView({ volcano, compact }: { volcano: Volcano; compact?: b
           </div>
           <div>
             <span className="block text-[10px] text-muted">{V.magmaSourceDepth}</span>
-            <span className="font-bold text-amber-400">
+            <span className="font-bold text-accent">
               {volcano.hasMantlePlume ? 'D″ (2.891 km)' : `~${volcano.magmaDepthKm} km`}
             </span>
           </div>

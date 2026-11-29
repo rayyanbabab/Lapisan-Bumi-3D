@@ -37,7 +37,7 @@ export function PresentationControls() {
         </div>
 
         <button
-          className="btn btn-sm pointer-events-auto bg-panel shadow-lg font-semibold hover:bg-panel-2"
+          className="btn btn-sm pointer-events-auto bg-panel shadow-lg font-semibold hover:bg-panel2"
           onClick={handleExit}
           title="Keluar dari Mode Presentasi (Esc)"
         >

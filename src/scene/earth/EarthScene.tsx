@@ -562,6 +562,18 @@ export default function EarthScene() {
       gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       camera={{ fov: 40, near: 0.05, far: 900, position: [1.8, 1, 2.9] }}
       style={{ background: '#03050c', touchAction: 'none' }}
+      onCreated={({ gl }) => {
+        try {
+          const raw = gl.getContext();
+          const ext = raw.getExtension('WEBGL_debug_renderer_info');
+          const renderer = String(ext ? raw.getParameter(ext.UNMASKED_RENDERER_WEBGL) : raw.getParameter(raw.RENDERER));
+          if (/SwiftShader|llvmpipe|Software|Microsoft Basic Render/i.test(renderer)) {
+            setLevel('low');
+          }
+        } catch {
+          /* ignore renderer detection */
+        }
+      }}
       aria-hidden
     >
       <PerformanceMonitor onDecline={() => setLevel('low')} flipflops={2} />

@@ -6,9 +6,10 @@ import { playChime, startTourAudio, stopTourAudio, toggleTourMute, getTourMute }
 
 const T = ui.tour;
 
-/** Applies the state of a tour step to the globe. */
+/** Applies the state of a tour step to the globe cleanly, clearing conflicting panels. */
 function applyStep(i: number) {
   const step = tour[i];
+  useEarth.getState().select(step.layerId);
   const s = useEarth.getState();
   useEarth.setState({
     view: s.view === 'closed' || s.view === 'explode' ? 'wedge' : s.view,
@@ -16,8 +17,15 @@ function applyStep(i: number) {
     depthKm: step.depthKm,
     autoRotate: false,
     hidden: {},
+    seismicMode: false,
+    selectedVolcanoId: null,
+    volcanoPanelOpen: false,
+    selectedCosmosId: null,
+    solarPanelOpen: false,
+    selectedSatelliteId: null,
+    selectedEarthquake: null,
+    boreholeModalOpen: false,
   });
-  useEarth.getState().select(step.layerId);
   playChime(300 + i * 40);
 }
 
@@ -29,11 +37,20 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
   const [progress, setProgress] = useState(0);
   const timerRef = useRef<number | null>(null);
 
+  const endTour = () => {
+    stopTourAudio();
+    setAutoPlay(false);
+    useEarth.setState({ depthKm: null, tourStep: null });
+  };
+
   useEffect(() => {
     if (i !== null) {
       applyStep(i);
       startTourAudio(tour[i].depthKm);
       setProgress(0);
+      return () => {
+        stopTourAudio();
+      };
     } else {
       stopTourAudio();
       setAutoPlay(false);
@@ -57,8 +74,7 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
           if (i < tour.length - 1) {
             setStep(i + 1);
           } else {
-            setAutoPlay(false);
-            setStep(null);
+            endTour();
           }
           return 0;
         }
@@ -84,7 +100,7 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
   return (
     <section
       aria-label={ui.explore.actions.tour}
-      className="card pointer-events-auto w-[min(94vw,32rem)] p-4 shadow-2xl border border-line bg-panel relative overflow-hidden"
+      className="card pointer-events-auto relative w-[min(94vw,32rem)] overflow-hidden p-4 shadow-2xl"
       aria-live="polite"
     >
       {/* Auto-play progress line */}
@@ -119,10 +135,7 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
           </button>
           <button
             className="btn btn-sm !w-7 !p-0"
-            onClick={() => {
-              stopTourAudio();
-              setStep(null);
-            }}
+            onClick={endTour}
             aria-label={T.close}
           >
             ✕
@@ -130,7 +143,7 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
         </div>
       </div>
 
-      <p className="mt-2 text-xs leading-relaxed text-slate-300">{step.text}</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted">{step.text}</p>
 
       {/* Controller toolbar */}
       <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-2.5">
@@ -170,7 +183,7 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
 
         <button
           className="btn btn-sm btn-primary"
-          onClick={() => setStep(last ? null : i + 1)}
+          onClick={() => (last ? endTour() : setStep(i + 1))}
         >
           {last ? T.end : `${ui.common.next} →`}
         </button>

@@ -74,11 +74,11 @@ export function SatelliteCard({ compact }: { compact?: boolean }) {
           <p className="leading-relaxed text-muted">{vanAllenInfo.description}</p>
           <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
             <div className="rounded border border-orange-400/30 bg-orange-500/10 p-1.5">
-              <div className="font-bold text-orange-300">{S.vanAllenInner}</div>
+              <div className="font-bold text-orange-700 dark:text-orange-300">{S.vanAllenInner}</div>
               <div className="tabular-nums text-muted">{vanAllenInfo.innerRangeKm}</div>
             </div>
             <div className="rounded border border-cyan-400/30 bg-cyan-500/10 p-1.5">
-              <div className="font-bold text-cyan-300">{S.vanAllenOuter}</div>
+              <div className="font-bold text-cyan-800 dark:text-cyan-300">{S.vanAllenOuter}</div>
               <div className="tabular-nums text-muted">{vanAllenInfo.outerRangeKm}</div>
             </div>
           </div>

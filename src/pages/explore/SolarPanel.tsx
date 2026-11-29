@@ -101,12 +101,12 @@ function EclipseTideWidget() {
           <strong className="text-ink">{info.tideRegimeLabel.split(' (')[0]}</strong> (×{info.tideAmplitudeFactor})
         </div>
         {info.solarEclipse !== 'none' && (
-          <div className="col-span-2 rounded border border-amber-400/35 bg-amber-500/15 px-2 py-1 font-semibold text-amber-300">
+          <div className="col-span-2 rounded border border-amber-400/35 bg-amber-500/15 px-2 py-1 font-semibold text-amber-800 dark:text-amber-300">
             {C.solarEclipseBadge} ({info.solarEclipse === 'total' ? 'Total' : 'Sebagian'}) · Umbra Bulan jatuh di Bumi!
           </div>
         )}
         {info.lunarEclipse !== 'none' && (
-          <div className="col-span-2 rounded border border-rose-400/35 bg-rose-500/15 px-2 py-1 font-semibold text-rose-300">
+          <div className="col-span-2 rounded border border-rose-400/35 bg-rose-500/15 px-2 py-1 font-semibold text-rose-800 dark:text-rose-300">
             {C.lunarEclipseBadge} ({info.lunarEclipse === 'total' ? 'Total' : 'Sebagian'})
           </div>
         )}

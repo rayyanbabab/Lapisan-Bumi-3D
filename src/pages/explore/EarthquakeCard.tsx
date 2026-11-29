@@ -46,14 +46,14 @@ export function EarthquakeCard() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded border border-line bg-panel-2 p-2">
+        <div className="rounded border border-line bg-panel2 p-2">
           <span className="text-[10px] text-muted block">Kedalaman Hiposentrum</span>
           <span className="font-bold text-ink text-sm">{eq.depthKm} km</span>
           <span className="text-[10px] text-muted block capitalize">
             Tipe: {eq.type === 'shallow' ? 'Dangkal (<70 km)' : eq.type === 'intermediate' ? 'Menengah (70-300 km)' : 'Dalam (>300 km)'}
           </span>
         </div>
-        <div className="rounded border border-line bg-panel-2 p-2">
+        <div className="rounded border border-line bg-panel2 p-2">
           <span className="text-[10px] text-muted block">Koordinat Episentrasi</span>
           <span className="font-mono text-ink text-xs font-semibold">
             {eq.lat.toFixed(2)}°, {eq.lon.toFixed(2)}°

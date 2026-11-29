@@ -60,43 +60,43 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
             <>
               {/* Highlight Gauge */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-lg border border-line bg-panel-2 p-3 text-center">
-                  <div className="text-2xl font-black text-amber-400">12.262 m</div>
+                <div className="rounded-lg border border-line bg-panel2 p-3 text-center">
+                  <div className="text-2xl font-black text-amber-600 dark:text-amber-400">12.262 m</div>
                   <div className="text-xs font-medium text-ink mt-0.5">Kola Superdeep Borehole (SG-3)</div>
                   <div className="text-[11px] text-muted">Rekor pengeboran vertikal terdalam</div>
                 </div>
-                <div className="rounded-lg border border-line bg-panel-2 p-3 text-center">
-                  <div className="text-2xl font-black text-emerald-400">0,192%</div>
+                <div className="rounded-lg border border-line bg-panel2 p-3 text-center">
+                  <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">0,192%</div>
                   <div className="text-xs font-medium text-ink mt-0.5">Penetrasi Jari-jari Bumi</div>
                   <div className="text-[11px] text-muted">12,26 km dari total 6.371 km</div>
                 </div>
-                <div className="rounded-lg border border-line bg-panel-2 p-3 text-center">
-                  <div className="text-2xl font-black text-sky-400">~35%</div>
+                <div className="rounded-lg border border-line bg-panel2 p-3 text-center">
+                  <div className="text-2xl font-black text-sky-600 dark:text-sky-400">~35%</div>
                   <div className="text-xs font-medium text-ink mt-0.5">Ketebalan Kerak Benua</div>
                   <div className="text-[11px] text-muted">Bahkan belum menyentuh mantel atas!</div>
                 </div>
               </div>
 
               {/* Zoomable Comparison Bar */}
-              <div className="rounded-lg border border-line bg-panel-2 p-4 space-y-3">
+              <div className="rounded-lg border border-line bg-panel2 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-muted">Skala Penampang Vertikal</span>
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-muted">Perbesaran:</span>
                     <button
-                      className={`px-2 py-0.5 rounded text-xs font-semibold ${zoom === 1 ? 'bg-accent text-ink font-bold' : 'bg-panel text-muted'}`}
+                      className={`px-2 py-0.5 rounded text-xs font-semibold ${zoom === 1 ? 'bg-accent text-accent-ink font-bold' : 'bg-panel text-muted'}`}
                       onClick={() => setZoom(1)}
                     >
                       1× (Bumi Total)
                     </button>
                     <button
-                      className={`px-2 py-0.5 rounded text-xs font-semibold ${zoom === 10 ? 'bg-accent text-ink font-bold' : 'bg-panel text-muted'}`}
+                      className={`px-2 py-0.5 rounded text-xs font-semibold ${zoom === 10 ? 'bg-accent text-accent-ink font-bold' : 'bg-panel text-muted'}`}
                       onClick={() => setZoom(10)}
                     >
                       10× (Kerak & Mantel)
                     </button>
                     <button
-                      className={`px-2 py-0.5 rounded text-xs font-semibold ${zoom === 50 ? 'bg-accent text-ink font-bold' : 'bg-panel text-muted'}`}
+                      className={`px-2 py-0.5 rounded text-xs font-semibold ${zoom === 50 ? 'bg-accent text-accent-ink font-bold' : 'bg-panel text-muted'}`}
                       onClick={() => setZoom(50)}
                     >
                       50× (Kerak Saja)
@@ -152,7 +152,7 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
               {/* Comparison list table */}
               <div className="rounded-lg border border-line overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-panel-2 text-muted border-b border-line font-semibold">
+                  <thead className="bg-panel2 text-muted border-b border-line font-semibold">
                     <tr>
                       <th className="px-3 py-2">Nama Landmark</th>
                       <th className="px-3 py-2">Nilai</th>
@@ -161,7 +161,7 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
                   </thead>
                   <tbody className="divide-y divide-line">
                     {D.comparisonList.map((item) => (
-                      <tr key={item.id} className="hover:bg-panel-2">
+                      <tr key={item.id} className="hover:bg-panel2">
                         <td className="px-3 py-2 font-semibold flex items-center gap-2">
                           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
                           {item.name}
@@ -185,7 +185,7 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {D.analogies.map((a, i) => (
-                  <div key={i} className="card p-3.5 space-y-1.5 border border-line bg-panel-2">
+                  <div key={i} className="card p-3.5 space-y-1.5 border border-line bg-panel2">
                     <h3 className="font-bold text-sm text-accent">{a.title}</h3>
                     <p className="text-xs leading-relaxed text-muted">{a.desc}</p>
                   </div>
@@ -201,9 +201,9 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {D.howWeKnowDeeper.map((h, i) => (
-                  <div key={i} className="rounded-lg border border-line bg-panel-2 p-3 space-y-1">
+                  <div key={i} className="rounded-lg border border-line bg-panel2 p-3 space-y-1">
                     <h4 className="font-bold text-xs text-ink flex items-center gap-1.5">
-                      <span className="rounded bg-sky-500/20 text-sky-400 px-1.5 py-0.5 text-[10px] font-black">{i + 1}</span>
+                      <span className="rounded bg-sky-500/20 text-sky-700 dark:text-sky-400 px-1.5 py-0.5 text-[10px] font-black">{i + 1}</span>
                       {h.title}
                     </h4>
                     <p className="text-xs text-muted leading-relaxed">{h.desc}</p>
@@ -215,7 +215,7 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Footer */}
-        <div className="border-t border-line px-5 py-3 flex items-center justify-between text-xs text-muted bg-panel-2">
+        <div className="border-t border-line px-5 py-3 flex items-center justify-between text-xs text-muted bg-panel2">
           <span>Sumber: Kola Scientific Drilling Project (ICDP) & USGS</span>
           <button className="btn btn-sm btn-primary" onClick={onClose}>
             Kembali ke Globe 3D

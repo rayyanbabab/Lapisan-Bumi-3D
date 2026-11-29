@@ -64,8 +64,8 @@ export function LayerList() {
                     active
                       ? 'bg-accent font-semibold text-accent-ink'
                       : hoveredId === l.id
-                        ? 'bg-panel-2 text-ink'
-                        : 'hover:bg-panel-2 text-ink'
+                        ? 'bg-panel2 text-ink'
+                        : 'hover:bg-panel2 text-ink'
                   } ${l.variantOf ? 'pl-5' : ''}`}
                   aria-current={active ? 'true' : undefined}
                   aria-label={`${L.select} ${l.name}`}
@@ -84,9 +84,11 @@ export function LayerList() {
                     {l.name}
                   </span>
                   {l.realm === 'functional' ? (
-                    <span className="chip ml-auto !px-1.5 !text-[10px]">{L.functionalTag}</span>
+                    <span className={`chip ml-auto !px-1.5 !text-[10px] ${active ? '!border-black/20 !bg-black/15 !text-accent-ink' : ''}`}>
+                      {L.functionalTag}
+                    </span>
                   ) : (
-                    <span className="text-[10px] tabular-nums text-muted ml-auto shrink-0">
+                    <span className={`ml-auto shrink-0 text-[10px] tabular-nums ${active ? 'text-accent-ink/85' : 'text-muted'}`}>
                       {Math.round(l.bottomKm - l.topKm)} km
                     </span>
                   )}
@@ -95,7 +97,7 @@ export function LayerList() {
                 {(l.realm === 'interior' || l.realm === 'atmosphere' || l.id === 'ocean') && !l.variantOf && (
                   <button
                     type="button"
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-panel-2 hover:text-ink transition-colors shrink-0"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-panel2 hover:text-ink transition-colors shrink-0"
                     aria-label={`${isHidden ? L.toggleShow : L.toggleHide} ${l.name}`}
                     title={`${isHidden ? L.toggleShow : L.toggleHide} ${l.name}`}
                     onClick={() => toggleHidden(l.id)}
