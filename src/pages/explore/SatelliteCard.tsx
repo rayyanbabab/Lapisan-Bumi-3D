@@ -24,7 +24,7 @@ export function SatelliteCard({ compact }: { compact?: boolean }) {
           <p className="mt-0.5 text-xs text-muted">{sat.purpose}</p>
         </div>
         <button
-          className="btn btn-sm !w-7 !p-0"
+          className="btn btn-sm !px-2.5"
           onClick={() => selectSatellite(null)}
           aria-label={ui.common.close}
         >

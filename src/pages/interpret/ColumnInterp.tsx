@@ -62,10 +62,10 @@ export default function ColumnInterp() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="card flex flex-wrap items-end gap-2 p-3.5">
         <label className="grid min-w-0 flex-1 basis-full gap-1 text-sm font-semibold sm:basis-0">
-          {C.pick}
-          <select className="min-h-11 rounded-xl border border-line bg-panel px-2 font-normal" value={column.id} onChange={(e) => setParams({ mode: 'kolom', kolom: e.target.value }, { replace: true })}>
+          <span className="label">{C.pick}</span>
+          <select className="input font-normal" value={column.id} onChange={(e) => setParams({ mode: 'kolom', kolom: e.target.value }, { replace: true })}>
             <optgroup label={ui.column.builtin}>
               {builtinColumns.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -85,7 +85,7 @@ export default function ColumnInterp() {
           </select>
         </label>
         <Link className="btn" to={`/kolom?kolom=${column.id}`}>
-          ▤ {C.openColumn}
+          {C.openColumn}
         </Link>
       </div>
 
@@ -93,12 +93,12 @@ export default function ColumnInterp() {
         <p className="card p-4 text-muted">{C.none}</p>
       ) : (
         <>
-          <section className="card flex gap-4 border-l-4 !border-l-accent p-3" aria-live="polite">
+          <section className="card flex gap-4 bg-panel2/40 p-3.5" aria-live="polite">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{C.summary[res.summary]}</p>
               {deepest?.best && (
                 <p className="mt-1 text-sm text-muted">
-                  {C.deepest}: {fmtAuto(deepest.topM)}–{fmtAuto(deepest.baseM)} m{names(deepest) && ` (${names(deepest)})`} — {deepest.best.env.name}.
+                  {C.deepest}: {fmtAuto(deepest.topM)}–{fmtAuto(deepest.baseM)} m{names(deepest) && ` (${names(deepest)})`}: {deepest.best.env.name}.
                 </p>
               )}
               <p className="mt-1 text-xs text-muted">{C.waltherNote}</p>
@@ -121,11 +121,17 @@ export default function ColumnInterp() {
                   const b = res.boundaries[k];
                   return (
                     <li key={k} className="grid gap-2">
-                      <article className="card p-3" style={iv.best ? { borderLeft: `4px solid ${settingColor[iv.best.env.setting]}` } : undefined}>
-                        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <article className="card p-3.5">
+                        <header className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                           <h3 className="text-sm font-extrabold tabular-nums">
                             {fmtAuto(iv.topM)}–{fmtAuto(iv.baseM)} m
                           </h3>
+                          {iv.best && (
+                            <span className="chip">
+                              <span className="h-2 w-2 rounded-full" style={{ background: settingColor[iv.best.env.setting] }} />
+                              {T.result.settings[iv.best.env.setting]}
+                            </span>
+                          )}
                           {names(iv) && <span className="chip">{names(iv)}</span>}
                           <span className="text-xs text-muted">
                             {C.trend}: {trendName.get(iv.trend)}
@@ -161,8 +167,8 @@ export default function ColumnInterp() {
                         <div className="grid gap-1 px-2">
                           {b.change !== 'none' && <p className={`text-sm font-bold ${b.change === 'transgression' ? 'text-[#3b82f6]' : 'text-warn'}`}>{b.change === 'transgression' ? C.transgression : C.regression}</p>}
                           {b.waltherWarning && (
-                            <p role="note" className="rounded-lg border border-warn/50 bg-accent-soft p-2 text-sm">
-                              ⚠ {C.walther}
+                            <p role="note" className="rounded-lg border border-warn/40 bg-accent-soft p-2.5 text-sm">
+                              {C.walther}
                             </p>
                           )}
                         </div>

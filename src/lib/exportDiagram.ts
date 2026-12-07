@@ -58,7 +58,7 @@ export async function exportScientificDiagram(opts: {
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
-  ctx.fillText('BumiLapis 3D — Diagram Geosains Interaktif', 70, 88);
+  ctx.fillText('BumiLapis 3D · Diagram Geosains Interaktif', 70, 88);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '15px system-ui, -apple-system, sans-serif';

@@ -321,7 +321,7 @@ export const ui = {
     selectToolPrompt: 'Pilih alat uji lapangan untuk menggores spesimen aktif:',
     resultScratched: 'TERGORES! Alat uji lebih keras daripada spesimen.',
     resultEqual: 'SETARA (menggores lemah satu sama lain). Spesimen dan alat uji sama keras.',
-    resultResists: 'TAHAN GORES! Spesimen lebih keras — meninggalkan bubuk logam atau tidak tergores.',
+    resultResists: 'TAHAN GORES! Spesimen lebih keras: meninggalkan bubuk logam atau tidak tergores.',
     rockCycleTitle: 'Siklus Batuan Interaktif (Klik proses/batuan)',
     formula: 'Rumus Kimia',
     mohs: 'Skala Mohs',
@@ -626,7 +626,7 @@ export const ui = {
       hint: 'Isi yang kamu ketahui saja. Ciri yang kosong tidak mengurangi skor.',
       examples: 'Contoh siap pakai',
       clear: 'Kosongkan formulir',
-      any: '— belum diisi —',
+      any: '(belum diisi)',
       features: {
         lithology: 'Litologi',
         grainSize: 'Ukuran butir',

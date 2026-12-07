@@ -9,7 +9,7 @@ export default function AboutPage() {
   const unverified = [...scaleMarkers.filter((m) => !m.verified).map((m) => `${m.name}: ${m.note}`), ...unverifiedEntries()];
   return (
     <div className="page grid max-w-3xl gap-6 pb-12">
-      <header>
+      <header className="page-header !mb-0">
         <h1 className="page-title">{about.title}</h1>
         {about.intro.map((p) => (
           <p key={p} className="mt-2 leading-relaxed">

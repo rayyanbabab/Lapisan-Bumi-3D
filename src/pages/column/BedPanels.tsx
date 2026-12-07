@@ -79,7 +79,7 @@ function Multi({ label, options, value, onChange }: { label: string; options: { 
         {options.map((o) => {
           const on = value.includes(o.id);
           return (
-            <button key={o.id} type="button" className="chip !min-h-8 cursor-pointer" aria-pressed={on} style={on ? { background: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' } : undefined} onClick={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}>
+            <button key={o.id} type="button" className="chip min-h-11 sm:min-h-8 cursor-pointer" aria-pressed={on} style={on ? { background: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' } : undefined} onClick={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}>
               {o.name}
             </button>
           );

@@ -68,7 +68,7 @@ export default function FormInterp() {
             {exampleObservations.map((e) => (
               <button
                 key={e.id}
-                className="btn btn-sm !h-auto !min-h-9 py-1 text-left"
+                className="btn btn-sm !h-auto sm:min-h-9 py-1.5 text-left"
                 aria-pressed={e.id === exampleId}
                 onClick={() => {
                   setObs(e.observation);
@@ -93,7 +93,7 @@ export default function FormInterp() {
             {SINGLE.map(({ key, items }) => (
               <label key={key} className="grid gap-1 text-sm font-semibold">
                 {F.features[key]}
-                <select className="min-h-11 rounded-xl border border-line bg-panel px-2 font-normal" value={(obs[key] as string | undefined) ?? ''} onChange={(e) => setSingle(key, e.target.value)}>
+                <select className="input font-normal" value={(obs[key] as string | undefined) ?? ''} onChange={(e) => setSingle(key, e.target.value)}>
                   <option value="">{F.any}</option>
                   {items.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -111,7 +111,7 @@ export default function FormInterp() {
                 {items.map((i) => {
                   const on = obs[key]?.includes(i.id) ?? false;
                   return (
-                    <button key={i.id} type="button" role="checkbox" aria-checked={on} aria-pressed={on} className="btn btn-sm !h-auto !min-h-9 py-1 text-left" onClick={() => toggle(key, i.id)}>
+                    <button key={i.id} type="button" role="checkbox" aria-checked={on} aria-pressed={on} className="btn btn-sm !h-auto sm:min-h-9 py-1.5 text-left" onClick={() => toggle(key, i.id)}>
                       {i.name}
                     </button>
                   );
@@ -133,7 +133,7 @@ export default function FormInterp() {
             ))}
             <p className="text-xs text-muted">{T.result.formula}.</p>
             {result.suggestions.length > 0 && (
-              <div className="card border-l-4 !border-l-accent p-3">
+              <div className="card bg-panel2/40 p-3.5">
                 <h3 className="label mb-1">{T.result.suggestions}</h3>
                 <p className="mb-2 text-sm text-muted">{T.result.suggestionsHint}</p>
                 <ul className="grid gap-1.5">
@@ -143,7 +143,7 @@ export default function FormInterp() {
                         + {F.features[s.feature]}: {valueName(s.feature, s.value)}
                       </button>
                       <span className="text-muted">
-                        {T.result.favours} <b className="text-ink">{environmentById.get(s.favours)!.name}</b> — {s.note}
+                        {T.result.favours} <b className="text-ink">{environmentById.get(s.favours)!.name}</b> · {s.note}
                       </span>
                     </li>
                   ))}

@@ -137,7 +137,7 @@ function CosmosListView() {
           <p className="mt-0.5 text-xs text-muted">{C.panelSubtitle}</p>
         </div>
         <button
-          className="btn btn-sm !w-7 !p-0"
+          className="btn btn-sm !px-2.5"
           onClick={() => setSolarPanelOpen(false)}
           aria-label={C.closePanel}
         >
@@ -242,10 +242,10 @@ function CosmosDetailView({ body, compact }: { body: CelestialBody; compact?: bo
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-center gap-1.5">
             <button
-              className="btn btn-sm !h-6 !min-h-0 !px-2 text-[11px]"
+              className="btn btn-sm sm:h-7 !px-2 text-[11px]"
               onClick={() => selectCosmos('panorama', { fly: false })}
             >
-              ← {C.backToSolar}
+              {C.backToSolar}
             </button>
             <span className="rounded border border-line bg-panel2 px-1.5 py-0.5 text-[10px] font-semibold text-muted">
               {C.categories[body.category]}
@@ -261,7 +261,7 @@ function CosmosDetailView({ body, compact }: { body: CelestialBody; compact?: bo
         </div>
 
         <button
-          className="btn btn-sm !w-7 !p-0"
+          className="btn btn-sm !px-2.5"
           onClick={() => setSolarPanelOpen(false)}
           aria-label={C.closePanel}
         >

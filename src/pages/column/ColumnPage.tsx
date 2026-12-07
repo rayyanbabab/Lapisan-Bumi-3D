@@ -78,119 +78,131 @@ export default function ColumnPage() {
 
   return (
     <div className="page pb-12">
-      <header className="flex flex-wrap items-end gap-3">
+      <header className="page-header flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="page-title">{C.title}</h1>
-          <p className="text-sm text-muted">{C.intro}</p>
+          <p className="mt-1 text-sm text-muted">{C.intro}</p>
         </div>
         <QuizButton module="column" />
       </header>
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="grid min-w-56 flex-1 gap-1">
-          <span className="label">{C.choose}</span>
-          <select className="input" value={column.id} onChange={(e) => go(e.target.value)}>
-            <optgroup label={C.builtin}>
-              {builtinColumns.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </optgroup>
-            {stored.length > 0 && (
-              <optgroup label={C.mine}>
-                {stored.map((c) => (
+      <div className="card grid gap-3 p-3.5">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="grid min-w-56 flex-1 gap-1">
+            <span className="label">{C.choose}</span>
+            <select className="input" value={column.id} onChange={(e) => go(e.target.value)}>
+              <optgroup label={C.builtin}>
+                {builtinColumns.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.title} ({C.kinds[c.kind]})
+                    {c.title}
                   </option>
                 ))}
               </optgroup>
-            )}
-          </select>
-        </label>
-        <button className="btn btn-primary" onClick={() => navigate(`/interpretasi?kolom=${column.id}`)} disabled={column.beds.length === 0}>
-          <span aria-hidden>🔍</span> {C.interpret}
-        </button>
-        {editable ? (
-          <button className="btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
-            ✎ {editing ? C.doneEdit : C.edit}
+              {stored.length > 0 && (
+                <optgroup label={C.mine}>
+                  {stored.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title} ({C.kinds[c.kind]})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
+          <button className="btn btn-primary" onClick={() => navigate(`/interpretasi?kolom=${column.id}`)} disabled={column.beds.length === 0}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            {C.interpret}
           </button>
-        ) : (
-          <button className="btn" onClick={() => copyToEdit(column)}>
-            ✎ {C.copyToEdit}
+          {editable ? (
+            <button className="btn" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+              {editing ? C.doneEdit : C.edit}
+            </button>
+          ) : (
+            <button className="btn" onClick={() => copyToEdit(column)}>
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+              {C.copyToEdit}
+            </button>
+          )}
+          <button className="btn" onClick={() => copyToEdit(null)}>
+            + {C.newColumn}
           </button>
-        )}
-        <button className="btn" onClick={() => copyToEdit(null)}>
-          + {C.newColumn}
-        </button>
-      </div>
+        </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5" role="toolbar" aria-label={C.title}>
-        <button className="btn btn-sm" onClick={() => setZoom((z) => Math.min(40, z * 1.5))} aria-label={C.zoomIn}>
-          ＋
-        </button>
-        <button className="btn btn-sm" onClick={() => setZoom((z) => Math.max(0.5, z / 1.5))} aria-label={C.zoomOut}>
-          －
-        </button>
-        <button className="btn btn-sm" onClick={() => setZoom(1)}>
-          {C.fit}
-        </button>
-        <button className="btn btn-sm" aria-pressed={legend} onClick={() => setLegend((v) => !v)}>
-          {C.legend}
-        </button>
-        <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-        <button className="btn btn-sm" onClick={() => svgRef.current && download(`${safeName}.svg`, svgToString(svgRef.current), 'image/svg+xml')}>
-          {C.exportSvg}
-        </button>
-        <button className="btn btn-sm" onClick={async () => svgRef.current && download(`${safeName}.png`, await svgToPng(svgRef.current))}>
-          {C.exportPng}
-        </button>
-        <button className="btn btn-sm" onClick={() => download(`${safeName}.json`, serializeColumn(column), 'application/json')}>
-          {C.exportJson}
-        </button>
-        <button className="btn btn-sm" onClick={() => fileRef.current?.click()}>
-          {C.importJson}
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void onImport(f);
-            e.target.value = '';
-          }}
-        />
-        <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-        <label className="flex items-center gap-1.5 text-sm">
-          <span className="font-semibold">{C.compareWith}</span>
-          <select className="input !min-h-9 !w-auto" value={compareId ?? ''} onChange={(e) => setCompareId(e.target.value || null)}>
-            <option value="">—</option>
-            {all
-              .filter((c) => c.id !== column.id)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-          </select>
-        </label>
-        {editable && (
-          <button
-            className="btn btn-sm ml-auto"
-            onClick={() => {
-              remove(column.id);
-              go('teaching');
-            }}
-          >
-            {C.remove}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5" role="toolbar" aria-label={C.title}>
+          <button className="btn btn-sm" onClick={() => setZoom((z) => Math.min(40, z * 1.5))} aria-label={C.zoomIn}>
+            ＋
           </button>
-        )}
+          <button className="btn btn-sm" onClick={() => setZoom((z) => Math.max(0.5, z / 1.5))} aria-label={C.zoomOut}>
+            －
+          </button>
+          <button className="btn btn-sm" onClick={() => setZoom(1)}>
+            {C.fit}
+          </button>
+          <button className="btn btn-sm" aria-pressed={legend} onClick={() => setLegend((v) => !v)}>
+            {C.legend}
+          </button>
+          <span className="mx-1 hidden h-5 w-px bg-line sm:inline-block" aria-hidden />
+          <button className="btn btn-sm" onClick={() => svgRef.current && download(`${safeName}.svg`, svgToString(svgRef.current), 'image/svg+xml')}>
+            {C.exportSvg}
+          </button>
+          <button className="btn btn-sm" onClick={async () => svgRef.current && download(`${safeName}.png`, await svgToPng(svgRef.current))}>
+            {C.exportPng}
+          </button>
+          <button className="btn btn-sm" onClick={() => download(`${safeName}.json`, serializeColumn(column), 'application/json')}>
+            {C.exportJson}
+          </button>
+          <button className="btn btn-sm" onClick={() => fileRef.current?.click()}>
+            {C.importJson}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onImport(f);
+              e.target.value = '';
+            }}
+          />
+          <span className="mx-1 hidden h-5 w-px bg-line sm:inline-block" aria-hidden />
+          <label className="flex flex-wrap items-center gap-1.5 text-sm">
+            <span className="text-xs font-semibold text-muted">{C.compareWith}</span>
+            <select className="input sm:min-h-9 !w-auto text-xs" value={compareId ?? ''} onChange={(e) => setCompareId(e.target.value || null)}>
+              <option value="">—</option>
+              {all
+                .filter((c) => c.id !== column.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {editable && (
+            <button
+              className="btn btn-sm ml-auto"
+              onClick={() => {
+                remove(column.id);
+                go('teaching');
+              }}
+            >
+              {C.remove}
+            </button>
+          )}
+        </div>
       </div>
 
       {message && (
-        <div role="status" className={`mt-2 rounded-xl border p-3 text-sm ${message.ok ? 'border-ok text-ok' : 'border-bad text-bad'}`}>
+        <div role="status" className={`mt-2 rounded-lg border p-3 text-sm ${message.ok ? 'border-ok text-ok' : 'border-bad text-bad'}`}>
           {message.text.map((t) => (
             <div key={t}>{t}</div>
           ))}
@@ -202,7 +214,7 @@ export default function ColumnPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h2 className="min-w-0 flex-1 truncate font-extrabold">{column.title}</h2>
             <span className="chip">{C.kinds[column.kind]}</span>
-            {!column.verified && column.kind !== 'user' && <span className="chip chip-warn">⚠ {ui.common.needsVerification}</span>}
+            {!column.verified && column.kind !== 'user' && <span className="chip chip-warn">{ui.common.needsVerification}</span>}
             {highlight && formationById.get(highlight) && (
               <button className="chip chip-warn" onClick={() => setParams({ kolom: column.id })}>
                 {C.fromFormation}: {formationById.get(highlight)!.name} ✕

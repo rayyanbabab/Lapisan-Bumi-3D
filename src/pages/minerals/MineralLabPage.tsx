@@ -50,7 +50,7 @@ export default function MineralLabPage() {
       <div className="border-b border-line bg-panel px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">{M.title}</h1>
+            <h1 className="page-title">{M.title}</h1>
             <p className="mt-1 max-w-3xl text-sm text-muted">{M.subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -76,7 +76,7 @@ export default function MineralLabPage() {
                   <button
                     onClick={() => handleSelectSpecimen(s.id)}
                     aria-pressed={active}
-                    className={`flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors ${
+                    className={`flex min-h-11 sm:min-h-9 w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors ${
                       active
                         ? 'border-accent/60 bg-panel2 font-bold text-ink'
                         : 'border-transparent hover:bg-panel2'
@@ -116,7 +116,7 @@ export default function MineralLabPage() {
             {zoomLevel > 1 && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="relative h-56 w-56 rounded-full border-2 border-amber-300/70 shadow-[0_0_0_9999px_rgba(3,5,12,0.52)]">
-                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded bg-panel/95 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                  <span className="absolute -top-6 left-1/2 -translate-x-1/2 rounded border border-amber-400/50 bg-slate-950/90 px-2 py-0.5 text-[11px] font-bold text-amber-300">
                     Hand Lens {zoomLevel}×
                   </span>
                 </div>
@@ -142,7 +142,7 @@ export default function MineralLabPage() {
           </div>
 
           {zoomLevel > 1 && (
-            <div className="card border-l-2 border-accent bg-panel2 px-3.5 py-2.5 text-xs leading-relaxed">
+            <div className="card border-accent/45 bg-accent-soft px-3.5 py-2.5 text-xs leading-relaxed">
               <strong className="text-accent">Pengamatan Mikro ({zoomLevel}×): </strong>
               {specimen.microDetailNote}
             </div>
@@ -199,22 +199,29 @@ export default function MineralLabPage() {
             </div>
 
             <div className="space-y-1.5">
-              {scratchTools.map((t) => (
-                <button
-                  key={t.id}
-                  className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-panel2/50 px-3 py-2 text-left text-xs transition-colors hover:bg-panel2"
-                  aria-pressed={selectedToolId === t.id}
-                  onClick={() => handleRunScratch(t.id)}
-                >
-                  <div>
-                    <div className="font-bold text-ink">{t.name}</div>
-                    <div className="text-[11px] text-muted">{t.hint}</div>
-                  </div>
-                  <span className="shrink-0 rounded bg-bg px-2 py-0.5 text-[11px] font-bold tabular-nums text-accent">
-                    Mohs {t.mohs}
-                  </span>
-                </button>
-              ))}
+              {scratchTools.map((t) => {
+                const activeTool = selectedToolId === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    className={`flex min-h-11 sm:min-h-0 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${
+                      activeTool
+                        ? 'border-accent bg-panel2 ring-1 ring-accent/35'
+                        : 'border-line bg-panel2/50 hover:bg-panel2'
+                    }`}
+                    aria-pressed={activeTool}
+                    onClick={() => handleRunScratch(t.id)}
+                  >
+                    <div>
+                      <div className="font-bold text-ink">{t.name}</div>
+                      <div className="text-[11px] text-muted">{t.hint}</div>
+                    </div>
+                    <span className="shrink-0 rounded bg-bg px-2 py-0.5 text-[11px] font-bold tabular-nums text-accent">
+                      Mohs {t.mohs}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className={`rounded-md border p-3 text-xs leading-relaxed ${scratchOutcome.cls}`}>
@@ -246,10 +253,21 @@ export default function MineralLabPage() {
                 return (
                   <g
                     key={node.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSel}
+                    aria-label={node.label}
                     className="cursor-pointer"
                     onClick={() => {
                       setActiveCycleId(node.id);
                       handleSelectSpecimen(node.spec);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveCycleId(node.id);
+                        handleSelectSpecimen(node.spec);
+                      }
                     }}
                   >
                     <rect

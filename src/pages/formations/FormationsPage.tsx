@@ -93,9 +93,9 @@ function Detail({ f }: { f: Formation }) {
       <Link to="/formasi" className="text-sm font-semibold text-accent underline">
         {F.back}
       </Link>
-      <header className="mt-2 flex flex-wrap items-start gap-2">
+      <header className="page-header mt-2 flex flex-wrap items-start gap-2">
         <h1 className="page-title min-w-0 flex-1">{f.name}</h1>
-        {!f.verified && <span className="chip chip-warn">⚠ {ui.common.needsVerification}</span>}
+        {!f.verified && <span className="chip chip-warn">{ui.common.needsVerification}</span>}
       </header>
       <p className="mt-2 leading-relaxed">
         <RichText text={f.description} />
@@ -156,20 +156,22 @@ export default function FormationsPage() {
   );
   return (
     <div className="page pb-12">
-      <h1 className="page-title">{F.title}</h1>
-      <p className="text-sm text-muted">{F.intro}</p>
-      <section className="card mt-3 p-4">
+      <header className="page-header">
+        <h1 className="page-title">{F.title}</h1>
+        <p className="mt-1 text-sm text-muted">{F.intro}</p>
+      </header>
+      <section className="card p-4">
         <h2 className="font-extrabold">{basinStory.title}</h2>
         <p className="mt-1 text-sm leading-relaxed">
           <RichText text={basinStory.text} />
         </p>
       </section>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="card mt-3 grid gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filter formasi">
         {select(F.filters.basin, basin, setBasin, opts.basins.map((b) => [b, b]))}
         {select(F.filters.age, age, setAge, opts.ages.map((a) => [a, a]))}
         {select(F.filters.lithology, lith, setLith, opts.liths.map((l) => [l, lithologyById.get(l)?.name ?? l]))}
         {select(F.filters.environment, env, setEnv, opts.envs.map((e) => [e, environmentNames[e] ?? e]))}
-      </div>
+      </section>
       <p className="mt-3 text-sm text-muted" aria-live="polite">
         {list.length} {F.count}
       </p>
@@ -178,26 +180,32 @@ export default function FormationsPage() {
         {list.map((f) => {
           const c = f.ageMa ? chronoAt(f.ageMa).series : null;
           return (
-            <li key={f.id} className="card flex flex-col gap-2 p-4" style={{ borderLeft: `6px solid ${c?.color ?? '#94a3b8'}` }}>
-              <div className="flex items-start gap-2">
+            <li key={f.id} className="card flex flex-col gap-2.5 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="min-w-0 flex-1 text-lg font-extrabold leading-tight">
                   <Link to={`/formasi/${f.id}`} className="hover:underline">
                     {f.name}
                   </Link>
                 </h2>
-                {!f.verified && <span className="chip chip-warn">⚠ {ui.common.needsVerification}</span>}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="chip">
+                    <span className="h-2.5 w-2.5 rounded-sm border border-black/25" style={{ background: c?.color ?? '#94a3b8' }} />
+                    {c?.name ?? 'Pra-Tersier'}
+                  </span>
+                  {!f.verified && <span className="chip chip-warn">{ui.common.needsVerification}</span>}
+                </div>
               </div>
               <p className="text-sm text-muted">
                 {f.age} · {thicknessText(f)}
               </p>
               <Chips f={f} />
               <p className="text-sm">{f.environmentIds.map((e) => environmentNames[e] ?? e).join(' · ') || '—'}</p>
-              <div className="mt-auto flex flex-wrap gap-2 pt-1">
+              <div className="mt-auto flex flex-wrap gap-2 border-t border-line pt-2.5">
                 <Link to={`/formasi/${f.id}`} className="btn btn-sm">
                   Detail
                 </Link>
                 <Link to={`/kolom?kolom=${basinStory.columnId}&formasi=${f.id}`} className="btn btn-sm">
-                  ▤ {F.seeInColumn}
+                  {F.seeInColumn}
                 </Link>
               </div>
             </li>

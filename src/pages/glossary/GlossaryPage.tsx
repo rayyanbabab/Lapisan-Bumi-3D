@@ -22,9 +22,11 @@ export default function GlossaryPage() {
   let letter = '';
   return (
     <div className="page max-w-3xl pb-12">
-      <h1 className="page-title">{G.title}</h1>
-      <p className="mt-1 text-muted">{G.intro}</p>
-      <div className="sticky top-0 z-10 -mx-1 mt-3 flex items-center gap-3 bg-bg px-1 py-2">
+      <header className="page-header">
+        <h1 className="page-title">{G.title}</h1>
+        <p className="mt-1 text-sm text-muted">{G.intro}</p>
+      </header>
+      <div className="sticky top-0 z-10 -mx-1 flex items-center gap-2.5 border-b border-line bg-bg/95 px-1 py-2.5 backdrop-blur-sm">
         <input className="input" type="search" placeholder={G.search} aria-label={G.search} value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="chip shrink-0" aria-live="polite">
           {list.length} {G.count}
@@ -55,7 +57,7 @@ export default function GlossaryPage() {
                   <RichText text={g.definition} skipId={g.id} />
                   {g.link && (
                     <Link to={g.link} className="ml-2 whitespace-nowrap text-sm font-semibold text-accent underline">
-                      {G.open} →
+                      {G.open}
                     </Link>
                   )}
                 </dd>

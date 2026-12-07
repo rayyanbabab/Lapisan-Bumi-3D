@@ -158,7 +158,7 @@ function OverlayMenu({ onClose, rightOffset }: { onClose: () => void; rightOffse
     >
       <div className="flex items-center justify-between px-1 mb-1 border-b border-line pb-1.5">
         <h2 className="text-xs font-bold uppercase tracking-wider text-muted">{O.title}</h2>
-        <button className="btn btn-sm !w-6 !p-0" onClick={onClose} aria-label={ui.common.close}>
+        <button className="btn btn-sm !px-2.5" onClick={onClose} aria-label={ui.common.close}>
           ✕
         </button>
       </div>
@@ -168,7 +168,7 @@ function OverlayMenu({ onClose, rightOffset }: { onClose: () => void; rightOffse
             key={k}
             role="switch"
             aria-checked={overlays[k]}
-            className="flex min-h-9 w-full items-center gap-2 rounded px-2 text-left text-xs font-medium hover:bg-panel2 transition-colors"
+            className="flex min-h-11 sm:min-h-9 w-full items-center gap-2 rounded px-2 text-left text-xs font-medium hover:bg-panel2 transition-colors"
             onClick={() => {
               toggle(k);
               if (
@@ -478,51 +478,96 @@ export default function ExplorePage() {
 
         {!presentationMode && (
           <>
-            <button
-              className={`card absolute top-2.5 z-10 flex min-h-[32px] items-center gap-2 px-3 text-xs font-medium ${
-                mobile ? 'right-2' : 'left-1/2 -translate-x-1/2'
-              }`}
-              onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
-              title={scaleMode === 'true' ? B.trueHint : B.exaggeratedHint}
-            >
-              <span
-                aria-hidden
-                className={`h-2 w-2 rounded-full ${scaleMode === 'true' ? 'bg-ok' : 'bg-warn'}`}
-              />
-              <span>{scaleMode === 'true' ? B.true : B.exaggerated}</span>
-            </button>
-
             {mobile ? (
-              <button
-                className="btn btn-sm absolute left-2 top-2 z-10"
-                onClick={() => setListOpen(true)}
-                aria-expanded={listOpen}
-              >
-                <span aria-hidden>☰</span> {ui.explore.actions.layers}
-              </button>
+              <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-center justify-between gap-1.5">
+                <button
+                  className="btn btn-sm pointer-events-auto shadow-md"
+                  onClick={() => setListOpen(true)}
+                  aria-expanded={listOpen}
+                >
+                  <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M4 7h16M4 12h16M4 17h10" />
+                  </svg>
+                  <span>{ui.explore.actions.layers}</span>
+                </button>
+
+                <div className="pointer-events-auto flex items-center gap-1.5">
+                  <button
+                    className="btn btn-sm shadow-md"
+                    onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
+                    title={scaleMode === 'true' ? B.trueHint : B.exaggeratedHint}
+                  >
+                    <span
+                      aria-hidden
+                      className={`h-2 w-2 shrink-0 rounded-full ${scaleMode === 'true' ? 'bg-ok' : 'bg-warn'}`}
+                    />
+                    <span className="hidden xs:inline">{scaleMode === 'true' ? B.true : B.exaggerated}</span>
+                    <span className="xs:hidden">{scaleMode === 'true' ? '1:1' : 'Skala'}</span>
+                  </button>
+                  <QuizButton module="earth" className="btn btn-sm shadow-md" />
+                  <button
+                    className="btn btn-sm shadow-md"
+                    aria-expanded={overlayOpen}
+                    aria-label={ui.explore.actions.overlays}
+                    onClick={() => setOverlayOpen((v) => !v)}
+                  >
+                    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                      <polyline points="2 12 12 17 22 12" />
+                      <polyline points="2 17 12 22 22 17" />
+                    </svg>
+                    <span className="hidden sm:inline">{ui.explore.actions.overlays}</span>
+                  </button>
+                </div>
+              </div>
             ) : (
-              <aside className="card absolute bottom-24 left-3 top-3 z-10 flex w-64 flex-col overflow-hidden">
-                <LayerList />
-              </aside>
-            )}
+              <>
+                <aside className="card absolute bottom-20 left-3 top-3 z-10 flex w-64 flex-col overflow-hidden">
+                  <LayerList />
+                </aside>
 
-            {!mobile && journeyOn && (
-              <aside
-                aria-label={ui.explore.journey.title}
-                className="card absolute bottom-24 left-[17rem] top-3 z-10 flex w-[21rem] flex-col overflow-hidden"
-              >
-                <Journey onClose={() => setDepthKm(null)} />
-              </aside>
-            )}
+                {journeyOn && (
+                  <aside
+                    aria-label={ui.explore.journey.title}
+                    className="card absolute bottom-20 left-[17rem] top-3 z-10 flex w-[21rem] flex-col overflow-hidden"
+                  >
+                    <Journey onClose={() => setDepthKm(null)} />
+                  </aside>
+                )}
 
-            <button
-              className={`btn btn-sm absolute z-10 ${mobile ? 'right-2 top-14' : 'top-2'}`}
-              style={mobile ? undefined : { right: rightPanelOpen ? 404 : 12 }}
-              aria-expanded={overlayOpen}
-              onClick={() => setOverlayOpen((v) => !v)}
-            >
-              <span aria-hidden>☷</span> {ui.explore.actions.overlays}
-            </button>
+                <div
+                  className="absolute top-3 z-10 flex items-center gap-1.5 transition-[right] duration-200 ease-out"
+                  style={{ right: rightPanelOpen ? 404 : 12 }}
+                >
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => setScaleMode(scaleMode === 'true' ? 'exaggerated' : 'true')}
+                    title={scaleMode === 'true' ? B.trueHint : B.exaggeratedHint}
+                  >
+                    <span
+                      aria-hidden
+                      className={`h-2 w-2 shrink-0 rounded-full ${scaleMode === 'true' ? 'bg-ok' : 'bg-warn'}`}
+                    />
+                    <span>{scaleMode === 'true' ? B.true : B.exaggerated}</span>
+                  </button>
+
+                  <QuizButton module="earth" className="btn btn-sm" />
+
+                  <button
+                    className="btn btn-sm"
+                    aria-expanded={overlayOpen}
+                    onClick={() => setOverlayOpen((v) => !v)}
+                  >
+                    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                      <polyline points="2 12 12 17 22 12" />
+                      <polyline points="2 17 12 22 22 17" />
+                    </svg>
+                    <span>{ui.explore.actions.overlays}</span>
+                  </button>
+                </div>
+              </>
+            )}
 
             {overlayOpen && (
               <OverlayMenu
@@ -531,14 +576,7 @@ export default function ExplorePage() {
               />
             )}
 
-            <div
-              className={`absolute z-10 ${mobile ? 'left-2 top-14' : 'top-2'}`}
-              style={mobile ? undefined : { right: rightPanelOpen ? 560 : 168 }}
-            >
-              <QuizButton module="earth" className="btn btn-sm" />
-            </div>
-
-            <div className="absolute inset-x-0 bottom-2 z-10 flex flex-col items-center gap-2 px-2">
+            <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
               <Tour showDetails={mobile ? () => setTourStep(null) : undefined} />
               <ActionBar
                 onHelp={() => setHelp(true)}
@@ -566,11 +604,11 @@ export default function ExplorePage() {
       {mobile && listOpen && (
         <div className="absolute inset-0 z-40 bg-black/60" onClick={() => setListOpen(false)}>
           <aside
-            className="card absolute bottom-2 left-2 top-2 flex w-72 max-w-[85vw] flex-col"
+            className="card absolute bottom-2 left-2 top-2 flex w-72 max-w-[86vw] flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              className="btn btn-sm absolute right-2 top-2"
+              className="btn btn-sm absolute right-2 top-2 !px-2.5"
               onClick={() => setListOpen(false)}
               aria-label={ui.common.close}
             >
@@ -597,7 +635,7 @@ export default function ExplorePage() {
         ) : (
           <aside
             aria-label={selected.name}
-            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col shadow-2xl"
+            className="card absolute bottom-20 right-3 top-3 z-20 flex w-[380px] flex-col shadow-2xl"
           >
             <InfoPanel layer={selected} />
           </aside>
@@ -614,7 +652,7 @@ export default function ExplorePage() {
         ) : (
           <aside
             aria-label={selectedVolcano?.name ?? ui.explore.volcanoes.panelTitle}
-            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
+            className="card absolute bottom-20 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
           >
             <VolcanoPanel />
           </aside>
@@ -634,7 +672,7 @@ export default function ExplorePage() {
         ) : (
           <aside
             aria-label={selectedCosmos?.name ?? ui.explore.cosmos.panelTitle}
-            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
+            className="card absolute bottom-20 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
           >
             <SolarPanel />
           </aside>
@@ -652,7 +690,7 @@ export default function ExplorePage() {
         ) : (
           <aside
             aria-label={selectedSatellite?.name ?? ui.explore.satellites.panelTitle}
-            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
+            className="card absolute bottom-20 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
           >
             <SatelliteCard />
           </aside>
@@ -671,7 +709,7 @@ export default function ExplorePage() {
         ) : (
           <aside
             aria-label={ui.explore.seismic.panelTitle}
-            className="card absolute bottom-24 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
+            className="card absolute bottom-20 right-3 top-3 z-20 flex w-[380px] flex-col overflow-hidden shadow-2xl"
           >
             <SeismicSimPanel />
           </aside>

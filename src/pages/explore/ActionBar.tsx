@@ -26,10 +26,28 @@ type Props = {
 
 function IconCosmos() {
   return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="12" cy="12" r="4" fill="currentColor" fillOpacity="0.25" />
       <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-22 12 12)" />
-      <circle cx="19" cy="9" r="1.4" fill="#f59e0b" stroke="none" />
+      <circle cx="19" cy="9" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function IconSatellite() {
+  return (
+    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(45 12 12)" />
+      <path d="m4.5 10.5 3-3 2.5 2.5-3 3zM14 14l2.5-2.5 3 3-2.5 2.5z" />
+      <path d="M7 17a5 5 0 0 0 5 0" />
+    </svg>
+  );
+}
+
+function IconSeismic() {
+  return (
+    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12h3l2.2-5 3.2 10 3.2-12 2.6 9 1.8-2H22" />
     </svg>
   );
 }
@@ -279,7 +297,7 @@ export function ActionBar({
             onClick={onSatellites}
             title="Satelit Orbit (ISS, GPS, GEO) & Sabuk Radiasi Van Allen"
           >
-            <span>{A.satellites}</span>
+            <IconSatellite /> <span>{A.satellites}</span>
           </button>
         )}
 
@@ -290,7 +308,7 @@ export function ActionBar({
             onClick={onSeismic}
             title="Simulator Gelombang Seismik P/S & Seismograf Virtual 3D"
           >
-            <span>{A.seismic}</span>
+            <IconSeismic /> <span>{A.seismic}</span>
           </button>
         )}
 
@@ -312,7 +330,7 @@ export function ActionBar({
 
         {onExport && (
           <button
-            className="btn btn-sm shrink-0 !w-8 !p-0"
+            className="btn btn-sm shrink-0 !px-2.5"
             onClick={onExport}
             title="Ekspor Diagram Ilmiah (PNG)"
             aria-label="Ekspor Diagram"
@@ -323,7 +341,7 @@ export function ActionBar({
 
         {onPresent && (
           <button
-            className="btn btn-sm shrink-0 !w-8 !p-0"
+            className="btn btn-sm shrink-0 !px-2.5"
             onClick={onPresent}
             title="Mode Presentasi Layar Penuh (P)"
             aria-label="Mode Presentasi"
@@ -332,11 +350,11 @@ export function ActionBar({
           </button>
         )}
 
-        <button className="btn btn-sm shrink-0 !w-8 !p-0" onClick={resetView} title={A.reset}>
+        <button className="btn btn-sm shrink-0 !px-2.5" onClick={resetView} title={A.reset} aria-label={A.reset}>
           <IconReset />
         </button>
 
-        <button className="btn btn-sm shrink-0 !w-8 !p-0 text-xs font-semibold" onClick={onHelp} aria-label={A.help}>
+        <button className="btn btn-sm shrink-0 !px-2.5 text-xs font-bold" onClick={onHelp} aria-label={A.help} title={A.help}>
           ?
         </button>
       </div>

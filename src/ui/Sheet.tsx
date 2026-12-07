@@ -2,10 +2,10 @@ import { useRef, useState, type ReactNode } from 'react';
 import { ui } from '@/content/ui';
 
 type Snap = 'peek' | 'half' | 'full';
-const HEIGHT: Record<Snap, string> = { peek: '132px', half: '46dvh', full: '86dvh' };
+const HEIGHT: Record<Snap, string> = { peek: '140px', half: '48dvh', full: '86dvh' };
 const ORDER: Snap[] = ['peek', 'half', 'full'];
 
-/** Mobile bottom sheet with a draggable handle (peek / half / full). */
+/** Mobile bottom sheet with a 44px accessible draggable handle (peek / half / full). */
 export function Sheet({ children, label }: { children: ReactNode; label: string }) {
   const [snap, setSnap] = useState<Snap>('half');
   const start = useRef<number | null>(null);
@@ -13,13 +13,13 @@ export function Sheet({ children, label }: { children: ReactNode; label: string 
   return (
     <section
       aria-label={label}
-      className="glass absolute inset-x-0 bottom-0 z-30 flex flex-col !rounded-b-none transition-[height] duration-300"
+      className="glass absolute inset-x-0 bottom-0 z-30 flex flex-col !rounded-b-none pb-[env(safe-area-inset-bottom)] transition-[height] duration-200 ease-out"
       style={{ height: HEIGHT[snap] }}
     >
       <button
         type="button"
         aria-label={ui.explore.panel.sheetHandle}
-        className="flex h-7 w-full shrink-0 cursor-grab touch-none items-center justify-center"
+        className="flex min-h-11 w-full shrink-0 cursor-grab touch-none items-center justify-center border-b border-line/60"
         onPointerDown={(e) => {
           start.current = e.clientY;
           e.currentTarget.setPointerCapture(e.pointerId);

@@ -45,7 +45,7 @@ export function RuleList({ rules }: { rules: Rule[] }) {
               {T.form.features[r.feature]}: {valueName(r.feature, r.value)}
             </b>
             {r.diagnostic && <span className="chip ml-1.5 !py-0 text-[10px]">{T.result.diagnostic}</span>}
-            <span className="text-muted"> — {r.note}</span>
+            <span className="text-muted"> · {r.note}</span>
           </span>
         </li>
       ))}
@@ -88,7 +88,7 @@ export function CandidateCard({ c, place }: { c: Candidate; place: number }) {
       <h4 className="label mb-1 mt-2">{R.opposing}</h4>
       {c.opposing.length ? <RuleList rules={c.opposing} /> : <p className="text-sm text-muted">{R.noOpposing}</p>}
       <Link className="mt-2 inline-block text-sm font-semibold text-accent underline" to={`/interpretasi?lingkungan=${c.env.id}`}>
-        {R.card} →
+        {R.card}
       </Link>
     </article>
   );

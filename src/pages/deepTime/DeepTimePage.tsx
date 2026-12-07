@@ -45,7 +45,7 @@ export default function DeepTimePage() {
       <div className="border-b border-line bg-panel px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">{D.title}</h1>
+            <h1 className="page-title">{D.title}</h1>
             <p className="mt-1 max-w-3xl text-sm text-muted">{D.subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -73,10 +73,10 @@ export default function DeepTimePage() {
 
             {/* Top Left Info Pill */}
             <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
-              <span className="rounded border border-white/15 bg-panel/90 px-2.5 py-1 text-xs font-semibold backdrop-blur">
+              <span className="rounded border border-slate-700/80 bg-slate-950/85 px-2.5 py-1 text-xs font-semibold text-slate-100 backdrop-blur">
                 {D.eraLabel}: {epoch.era}
               </span>
-              <span className="rounded border border-white/15 bg-panel/90 px-2.5 py-1 text-xs font-semibold backdrop-blur">
+              <span className="rounded border border-slate-700/80 bg-slate-950/85 px-2.5 py-1 text-xs font-semibold text-slate-100 backdrop-blur">
                 {D.co2Label}: {epoch.co2PpmApprox}
               </span>
             </div>
@@ -116,10 +116,10 @@ export default function DeepTimePage() {
                 setPlaying(false);
                 setProgress(Number(e.target.value));
               }}
-              className="h-2 w-full cursor-pointer accent-amber-500"
+              className="h-2 w-full cursor-pointer accent-[var(--accent)]"
             />
 
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
               {deepTimeEpochs.map((ep, idx) => (
                 <button
                   key={ep.ageMa}
@@ -180,7 +180,7 @@ export default function DeepTimePage() {
                   <button
                     key={pl.plateId}
                     onClick={() => setSelectedPlateId(active ? null : pl.plateId)}
-                    className={`flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                    className={`flex min-h-11 sm:min-h-9 items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                       active || isSun
                         ? 'border-accent/50 bg-panel2 font-semibold'
                         : 'border-line bg-panel2/40 hover:bg-panel2'

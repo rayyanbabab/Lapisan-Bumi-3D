@@ -15,21 +15,21 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-400">Eksplorasi Kedalaman</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">Eksplorasi Kedalaman</span>
               <h2 className="text-lg font-bold text-ink">{D.title}</h2>
             </div>
             <p className="text-xs text-muted mt-0.5">{D.subtitle}</p>
           </div>
-          <button className="btn btn-sm !w-8 !p-0" onClick={onClose} aria-label="Tutup">
+          <button className="btn btn-sm !px-2.5" onClick={onClose} aria-label="Tutup">
             ✕
           </button>
         </div>
 
         {/* Tab navigation */}
-        <div className="flex border-b border-line px-5 pt-2 gap-2 text-xs font-semibold">
+        <div className="flex flex-wrap border-b border-line px-5 pt-2 gap-2 text-xs font-semibold">
           <button
-            className={`border-b-2 pb-2 px-1 transition-colors ${
+            className={`min-h-11 sm:min-h-0 border-b-2 pb-2 px-1.5 transition-colors ${
               activeTab === 'compare' ? 'border-accent text-accent font-bold' : 'border-transparent text-muted hover:text-ink'
             }`}
             onClick={() => setActiveTab('compare')}
@@ -37,7 +37,7 @@ export function BoreholeModal({ onClose }: { onClose: () => void }) {
             Diagram Skala Nyata
           </button>
           <button
-            className={`border-b-2 pb-2 px-1 transition-colors ${
+            className={`min-h-11 sm:min-h-0 border-b-2 pb-2 px-1.5 transition-colors ${
               activeTab === 'limits' ? 'border-accent text-accent font-bold' : 'border-transparent text-muted hover:text-ink'
             }`}
             onClick={() => setActiveTab('limits')}

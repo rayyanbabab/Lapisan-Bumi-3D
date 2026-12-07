@@ -6,6 +6,22 @@ import { playChime, startTourAudio, stopTourAudio, toggleTourMute, getTourMute }
 
 const T = ui.tour;
 
+function IconAudio({ muted }: { muted: boolean }) {
+  return muted ? (
+    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="23" y1="9" x2="17" y2="15" />
+      <line x1="17" y1="9" x2="23" y2="15" />
+    </svg>
+  ) : (
+    <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  );
+}
+
 /** Applies the state of a tour step to the globe cleanly, clearing conflicting panels. */
 function applyStep(i: number) {
   const step = tour[i];
@@ -124,17 +140,18 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
           <h2 className="text-base font-bold text-ink leading-tight mt-1">{step.title}</h2>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
-            className="btn btn-sm !w-7 !p-0"
+            className="btn btn-sm !px-2.5"
             onClick={handleMuteToggle}
             title={muted ? 'Nyalakan Audio Sintesis' : 'Bisukan Audio'}
             aria-label="Toggle Audio"
+            aria-pressed={!muted}
           >
-            {muted ? '🔇' : '🔊'}
+            <IconAudio muted={muted} />
           </button>
           <button
-            className="btn btn-sm !w-7 !p-0"
+            className="btn btn-sm !px-2.5"
             onClick={endTour}
             aria-label={T.close}
           >
@@ -146,32 +163,41 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
       <p className="mt-2 text-xs leading-relaxed text-muted">{step.text}</p>
 
       {/* Controller toolbar */}
-      <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-2.5">
+      <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
         <button
           className="btn btn-sm"
           disabled={i === 0}
           onClick={() => setStep(i - 1)}
           aria-label={ui.common.prev}
         >
-          ← {ui.common.prev}
+          {ui.common.prev}
         </button>
 
         <button
           className="btn btn-sm"
+          aria-pressed={autoPlay}
           onClick={() => setAutoPlay(!autoPlay)}
           title={autoPlay ? 'Jeda otomatis' : 'Mulai putar otomatis (8 detik/langkah)'}
         >
-          {autoPlay ? '⏸ Jeda' : '▶ Putar Otomatis'}
+          {autoPlay ? 'Jeda' : 'Putar Otomatis'}
         </button>
 
-        <div className="flex flex-1 justify-center gap-1" aria-hidden>
+        <div className="flex flex-1 items-center justify-center gap-0.5" role="group" aria-label={T.step}>
           {tour.map((_, k) => (
             <button
               key={k}
+              type="button"
               onClick={() => setStep(k)}
               aria-label={`Ke langkah ${k + 1}`}
-              className={`h-1.5 rounded-full transition-all ${k === i ? 'w-4 bg-accent' : 'w-1.5 bg-line hover:bg-slate-400'}`}
-            />
+              aria-current={k === i ? 'step' : undefined}
+              className="flex h-7 w-5 items-center justify-center rounded"
+            >
+              <span
+                className={`h-1.5 rounded-full transition-all duration-150 ${
+                  k === i ? 'w-4 bg-accent' : 'w-1.5 bg-line hover:bg-muted'
+                }`}
+              />
+            </button>
           ))}
         </div>
 
@@ -185,7 +211,7 @@ export function Tour({ showDetails }: { showDetails?: () => void }) {
           className="btn btn-sm btn-primary"
           onClick={() => (last ? endTour() : setStep(i + 1))}
         >
-          {last ? T.end : `${ui.common.next} →`}
+          {last ? T.end : ui.common.next}
         </button>
       </div>
     </section>

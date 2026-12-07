@@ -57,7 +57,7 @@ function VolcanoListView() {
           <p className="mt-0.5 text-xs text-muted">{V.panelSubtitle}</p>
         </div>
         <button
-          className="btn btn-sm !w-7 !p-0"
+          className="btn btn-sm !px-2.5"
           onClick={() => setVolcanoPanelOpen(false)}
           aria-label={V.closePanel}
         >
@@ -105,7 +105,7 @@ function VolcanoListView() {
             <button
               key={c}
               onClick={() => setContinent(c)}
-              className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`min-h-11 sm:min-h-7 shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                 continent === c ? 'bg-accent text-accent-ink font-semibold' : 'bg-panel2 text-muted hover:text-ink'
               }`}
             >
@@ -176,10 +176,10 @@ function VolcanoDetailView({ volcano, compact }: { volcano: Volcano; compact?: b
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-center gap-1.5">
             <button
-              className="btn btn-sm !h-6 !min-h-0 !px-2 text-[11px]"
+              className="btn btn-sm sm:h-7 !px-2 text-[11px]"
               onClick={() => selectVolcano(null)}
             >
-              ← {V.backToList}
+              {V.backToList}
             </button>
             <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${veiBadgeClass(volcano.veiMax)}`}>
               {volcano.veiMax !== null ? `VEI ${volcano.veiMax}` : V.statuses[volcano.activeStatus]}
@@ -192,7 +192,7 @@ function VolcanoDetailView({ volcano, compact }: { volcano: Volcano; compact?: b
         </div>
 
         <button
-          className="btn btn-sm !w-7 !p-0"
+          className="btn btn-sm !px-2.5"
           onClick={() => setVolcanoPanelOpen(false)}
           aria-label={V.closePanel}
         >

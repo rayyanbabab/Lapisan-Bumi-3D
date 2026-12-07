@@ -44,7 +44,7 @@ export function SeismicSimPanel({ compact }: { compact?: boolean }) {
           <p className="mt-0.5 text-xs text-muted">{S.panelSubtitle}</p>
         </div>
         <button
-          className="btn btn-sm !w-7 !p-0"
+          className="btn btn-sm !px-2.5"
           onClick={() => setSeismicMode(false)}
           aria-label={S.closeBtn}
         >

@@ -88,7 +88,7 @@ function OrderQuiz({ labels, onClose }: { labels: string[]; onClose: () => void 
         </div>
         <ol className="mt-3 grid gap-1.5">
           {order.map((o, k) => (
-            <li key={o.i} className="flex items-center gap-1.5 rounded-xl border border-line bg-panel px-2 py-1">
+            <li key={o.i} className="flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2 py-1">
               <span className="w-6 text-center font-bold text-accent">{k + 1}</span>
               <span className="min-w-0 flex-1 text-sm font-semibold">{o.l}</span>
               <button className="btn btn-sm" disabled={k === 0} onClick={() => move(k, -1)} aria-label={`${Q.up}: ${o.l}`}>
@@ -101,7 +101,7 @@ function OrderQuiz({ labels, onClose }: { labels: string[]; onClose: () => void 
           ))}
         </ol>
         {result !== null && (
-          <p role="status" className={`mt-2 rounded-xl p-2 text-sm font-semibold ${result ? 'bg-ok/15 text-ok' : 'bg-bad/15 text-bad'}`}>
+          <p role="status" className={`mt-2 rounded-lg p-2 text-sm font-semibold ${result ? 'bg-ok/15 text-ok' : 'bg-bad/15 text-bad'}`}>
             {result ? Q.right : Q.wrong}
           </p>
         )}
@@ -186,18 +186,21 @@ export default function StrataPage() {
 
   return (
     <div className="page pb-10">
-      <header className="flex flex-wrap items-end gap-3">
+      <header className="page-header flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <h1 className="page-title">{T.title}</h1>
-          <p className="text-sm text-muted">{T.intro}</p>
+          <p className="mt-1 text-sm text-muted">{T.intro}</p>
         </div>
         <button className="btn btn-sm" onClick={() => setQuiz(true)}>
-          <span aria-hidden>⇅</span> {T.quizOrder.open}
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
+          </svg>
+          {T.quizOrder.open}
         </button>
         <QuizButton module="strata" />
       </header>
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)_20rem]">
+      <div className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)_20rem]">
         <aside className="order-2 grid content-start gap-3 lg:order-none">
           <section className="card p-3">
             <h2 className="label mb-2">{T.scenario}</h2>
@@ -251,7 +254,11 @@ export default function StrataPage() {
             )}
             <div className="absolute bottom-2 right-2 flex gap-1.5">
               <button className="btn btn-sm glass" onClick={() => setWell({ x: 500, y: 500 })}>
-                <span aria-hidden>⛏</span> {T.well.drillHere}
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7" />
+                  <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                </svg>
+                {T.well.drillHere}
               </button>
               <button className="btn btn-sm glass" onClick={() => setResetNonce((n) => n + 1)}>
                 ⟲ {T.resetView}
@@ -340,7 +347,7 @@ export default function StrataPage() {
             <ul className="grid gap-0.5">
               {units.map((u) => (
                 <li key={u.id}>
-                  <button className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-panel2 ${u.id === unitId ? 'bg-accent font-bold text-accent-ink hover:bg-accent' : ''}`} onClick={() => setUnitId(u.id)}>
+                  <button className={`flex min-h-11 sm:min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-panel2 ${u.id === unitId ? 'bg-accent font-bold text-accent-ink hover:bg-accent' : ''}`} onClick={() => setUnitId(u.id)}>
                     <span className="h-3.5 w-3.5 shrink-0 rounded-sm border border-black/30" style={{ background: lithologyById.get(u.lithologyId)?.color }} />
                     <span className="truncate">{u.name}</span>
                   </button>

@@ -21,10 +21,10 @@ export default function SedimentationPage() {
   const Active = active.Component;
   return (
     <div className="page pb-10">
-      <header className="flex flex-wrap items-end gap-3">
+      <header className="page-header flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <h1 className="page-title">{T.title}</h1>
-          <p className="text-sm text-muted">{T.intro}</p>
+          <p className="mt-1 text-sm text-muted">{T.intro}</p>
         </div>
         <QuizButton module="sedimentation" />
       </header>

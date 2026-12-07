@@ -84,14 +84,18 @@ export function QuizButton({ module, className = 'btn btn-sm' }: { module: QuizM
   return (
     <>
       <button className={className} onClick={() => setOpen(true)}>
-        <span aria-hidden>✎</span> {Q.open}
+        <svg aria-hidden className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        <span>{Q.open}</span>
       </button>
       {open && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-3" onClick={() => setOpen(false)}>
           <div role="dialog" aria-modal aria-label={quizzes[module].title} className="glass w-full max-w-md p-4 text-ink" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2.5">
               <h2 className="font-extrabold">{quizzes[module].title}</h2>
-              <button className="btn btn-sm" onClick={() => setOpen(false)} aria-label={ui.common.close}>
+              <button className="btn btn-sm !px-2.5" onClick={() => setOpen(false)} aria-label={ui.common.close}>
                 ✕
               </button>
             </div>
